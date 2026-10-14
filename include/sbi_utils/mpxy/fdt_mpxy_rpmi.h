@@ -14,6 +14,7 @@
 
 struct mbox_chan;
 struct mbox_xfer;
+struct sbi_domain;
 
 /** MPXY RPMI service data for each service group */
 struct mpxy_rpmi_service_data {

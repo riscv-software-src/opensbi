@@ -9,6 +9,7 @@
 #include <libfdt.h>
 #include <sbi/riscv_asm.h>
 #include <sbi/sbi_console.h>
+#include <sbi/sbi_domain.h>
 #include <sbi/sbi_hartmask.h>
 #include <sbi/sbi_platform.h>
 #include <sbi/sbi_scratch.h>
@@ -32,6 +33,24 @@
 
 #define DEFAULT_SHAKTI_UART_FREQ		50000000
 #define DEFAULT_SHAKTI_UART_BAUD		115200
+
+static bool cached_offsets_valid = true;
+
+bool fdt_cached_offsets_valid(void)
+{
+	return cached_offsets_valid;
+}
+
+const void *fdt_get_address(void)
+{
+	return (const void *)root.next_arg1;
+}
+
+void *fdt_get_address_rw(void)
+{
+	cached_offsets_valid = false;
+	return (void *)root.next_arg1;
+}
 
 int fdt_parse_phandle_with_args(const void *fdt, int nodeoff,
 				const char *prop, const char *cells_prop,

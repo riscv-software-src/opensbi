@@ -11,7 +11,6 @@
 #define __FDT_HELPER_H__
 
 #include <sbi/sbi_types.h>
-#include <sbi/sbi_domain.h>
 
 struct fdt_match {
 	const char *compatible;
@@ -106,14 +105,28 @@ int fdt_parse_plicsw_node(const void *fdt, int nodeoffset, unsigned long *plicsw
 int fdt_parse_compat_addr(const void *fdt, uint64_t *addr,
 			  const char *compatible);
 
-static inline const void *fdt_get_address(void)
-{
-	return (const void *)root.next_arg1;
-}
+/**
+ * Check whether cached FDT blob offsets are still valid
+ *
+ * If this function returns false, the structure of the FDT blob may have been
+ * modified, and cached offsets must not be passed to FDT accessor functions.
+ *
+ * @returns true if the FDT blob has never been modified during the execution
+ * of the firmware, else false
+ */
+bool fdt_cached_offsets_valid(void);
 
-static inline void *fdt_get_address_rw(void)
-{
-	return (void *)root.next_arg1;
-}
+/**
+ * Get a pointer to the platform's flattened devicetree blob
+ */
+const void *fdt_get_address(void);
+
+/**
+ * Get a writable pointer to the platform's flattened devicetree blob
+ *
+ * This function should be used only by code that explicitly needs to modify
+ * the FDT blob (e.g. FDT fixup routines).
+ */
+void *fdt_get_address_rw(void);
 
 #endif /* __FDT_HELPER_H__ */
