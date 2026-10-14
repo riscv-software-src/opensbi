@@ -18,6 +18,7 @@
 #include <sbi/sbi_system.h>
 #include <sbi/sbi_tlb.h>
 #include <sbi_utils/cache/fdt_cmo_helper.h>
+#include <sbi_utils/fdt/fdt_cpu.h>
 #include <sbi_utils/fdt/fdt_domain.h>
 #include <sbi_utils/fdt/fdt_driver.h>
 #include <sbi_utils/fdt/fdt_fixup.h>
@@ -255,11 +256,18 @@ int generic_final_init(bool cold_boot)
 
 int generic_extensions_init(bool cold_boot)
 {
+	const void *fdt = fdt_get_address();
+	int rc;
+
 	if (!cold_boot)
 		return 0;
 
+	rc = fdt_cpu_init(fdt);
+	if (rc)
+		return rc;
+
 	/* Parse the ISA string from FDT and enable the listed extensions */
-	return fdt_parse_isa_extensions_all_harts(fdt_get_address());
+	return fdt_parse_isa_extensions_all_harts(fdt);
 }
 
 int generic_domains_init(void)
