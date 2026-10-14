@@ -10,6 +10,7 @@
 #ifndef __SERIAL_UART8250_H__
 #define __SERIAL_UART8250_H__
 
+#include <sbi/sbi_bitops.h>
 #include <sbi/sbi_types.h>
 
 #define UART_CAP_UUE	BIT(0)	/* Check UUE capability for XScale PXA UARTs */
