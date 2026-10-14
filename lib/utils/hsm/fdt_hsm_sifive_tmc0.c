@@ -16,6 +16,7 @@
 #include <sbi/sbi_ipi.h>
 #include <sbi/sbi_list.h>
 #include <sbi_utils/cache/fdt_cmo_helper.h>
+#include <sbi_utils/fdt/fdt_cpu.h>
 #include <sbi_utils/fdt/fdt_driver.h>
 #include <sbi_utils/fdt/fdt_helper.h>
 #include <sbi_utils/hsm/fdt_hsm_sifive_inst.h>
@@ -290,30 +291,20 @@ static struct sbi_hsm_device tmc0_hsm_dev = {
 static int sifive_tmc0_bind_cpu(struct sifive_tmc0 *tmc0)
 {
 	const void *fdt = fdt_get_address();
-	struct sbi_scratch *scratch;
-	int cpus_off, cpu_off, rc;
 	const fdt32_t *val;
-	u32 hartid;
+	int cpu_offset;
 
-	cpus_off = fdt_path_offset(fdt, "/cpus");
-	if (cpus_off < 0)
-		return SBI_ENOENT;
-
-	fdt_for_each_subnode(cpu_off, fdt, cpus_off) {
-		rc = fdt_parse_hart_id(fdt, cpu_off, &hartid);
-		if (rc)
+	sbi_for_each_hartindex(i) {
+		cpu_offset = fdt_cpu_hartindex_to_offset(i);
+		if (cpu_offset < 0)
 			continue;
 
-		scratch = sbi_hartid_to_scratch(hartid);
-		if (!scratch)
-			continue;
-
-		val = fdt_getprop(fdt, cpu_off, "power-domains", NULL);
+		val = fdt_getprop(fdt, cpu_offset, "power-domains", NULL);
 		if (!val)
 			return SBI_ENOENT;
 
 		if (tmc0->id == fdt32_to_cpu(val[0])) {
-			tmc0_ptr_set(scratch, tmc0);
+			tmc0_ptr_set(sbi_hartindex_to_scratch(i), tmc0);
 			return SBI_OK;
 		}
 	}

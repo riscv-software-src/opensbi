@@ -14,6 +14,7 @@
 #include <sbi/sbi_platform.h>
 #include <sbi/sbi_scratch.h>
 #include <sbi/sbi_hart.h>
+#include <sbi_utils/fdt/fdt_cpu.h>
 #include <sbi_utils/fdt/fdt_helper.h>
 #include <sbi_utils/irqchip/aplic.h>
 #include <sbi_utils/irqchip/imsic.h>
@@ -397,32 +398,19 @@ static void fdt_parse_isa_extensions_one_hart(const char *isa,
 
 int fdt_parse_isa_extensions_all_harts(const void *fdt)
 {
-	u32 hartid;
 	const fdt32_t *val;
-	struct sbi_scratch *scratch;
 	struct sbi_hart_features *hfeatures;
-	int err, cpu_offset, cpus_offset, len;
+	int err, cpu_offset, len;
 
 	if (!fdt)
 		return SBI_EINVAL;
 
-	cpus_offset = fdt_path_offset(fdt, "/cpus");
-	if (cpus_offset < 0)
-		return cpus_offset;
-
-	fdt_for_each_subnode(cpu_offset, fdt, cpus_offset) {
-		err = fdt_parse_hart_id(fdt, cpu_offset, &hartid);
-		if (err)
+	sbi_for_each_hartindex(i) {
+		cpu_offset = fdt_cpu_hartindex_to_offset(i);
+		if (cpu_offset < 0)
 			continue;
 
-		if (!fdt_node_is_enabled(fdt, cpu_offset))
-			continue;
-
-		scratch = sbi_hartid_to_scratch(hartid);
-		if (!scratch)
-			return SBI_ENOENT;
-
-		hfeatures = sbi_hart_features_ptr(scratch);
+		hfeatures = sbi_hart_features_ptr(sbi_hartindex_to_scratch(i));
 		if (!hfeatures)
 			return SBI_ENOENT;
 
@@ -453,7 +441,7 @@ int fdt_parse_isa_extensions_all_harts(const void *fdt)
 						fdt32_to_cpu(val[1]);
 			if (!hfeatures->pmwidlist) {
 				sbi_printf("%s: hart%u riscv,pmwidlist is empty\n",
-					   __func__, hartid);
+					   __func__, sbi_hartindex_to_hartid(i));
 				return SBI_EINVAL;
 			}
 		}
@@ -470,14 +458,14 @@ int fdt_parse_isa_extensions_all_harts(const void *fdt)
 		if (hfeatures->pmwidlist &&
 		    (hfeatures->pmwidlist >> 32)) {
 			sbi_printf("%s: hart%u riscv,pmwidlist has bits beyond XLEN\n",
-				   __func__, hartid);
+				   __func__, sbi_hartindex_to_hartid(i));
 			return SBI_EINVAL;
 		}
 
 		if (hfeatures->has_pmlwidlist &&
 		    (hfeatures->pmlwidlist >> 32)) {
 			sbi_printf("%s: hart%u riscv,pmlwidlist has bits beyond XLEN\n",
-				   __func__, hartid);
+				   __func__, sbi_hartindex_to_hartid(i));
 			return SBI_EINVAL;
 		}
 #endif
@@ -485,14 +473,14 @@ int fdt_parse_isa_extensions_all_harts(const void *fdt)
 		if (hfeatures->has_pmwid &&
 		    hfeatures->pmwid >= __riscv_xlen) {
 			sbi_printf("%s: hart%u riscv,pmwid (%u) exceeds max WID\n",
-				   __func__, hartid, hfeatures->pmwid);
+				   __func__, sbi_hartindex_to_hartid(i), hfeatures->pmwid);
 			return SBI_EINVAL;
 		}
 
 		if (hfeatures->pmwidlist && hfeatures->has_pmwid &&
 		    !(hfeatures->pmwidlist & BIT_ULL(hfeatures->pmwid))) {
 			sbi_printf("%s: hart%u riscv,pmwid (%u) not in pmwidlist\n",
-				   __func__, hartid, hfeatures->pmwid);
+				   __func__, sbi_hartindex_to_hartid(i), hfeatures->pmwid);
 			return SBI_EINVAL;
 		}
 	}

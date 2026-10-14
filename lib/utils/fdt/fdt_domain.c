@@ -17,6 +17,7 @@
 #include <sbi/sbi_hartmask.h>
 #include <sbi/sbi_heap.h>
 #include <sbi/sbi_scratch.h>
+#include <sbi_utils/fdt/fdt_cpu.h>
 #include <sbi_utils/fdt/fdt_domain.h>
 #include <sbi_utils/fdt/fdt_helper.h>
 
@@ -349,6 +350,7 @@ static int __fdt_parse_domain(const void *fdt, int domain_offset, void *opaque)
 {
 	u32 val32;
 	u64 val64;
+	u32 hartindex;
 	const u32 *val;
 	const char *inherit;
 	struct sbi_domain *dom;
@@ -356,7 +358,7 @@ static int __fdt_parse_domain(const void *fdt, int domain_offset, void *opaque)
 	struct parse_region_data preg;
 	struct sbi_domain_memregion *reg;
 	int inheritance_mode = FDT_ROOT_REGION_INHERIT_M_ONLY;
-	int i, err = 0, len, cpu_offset;
+	int err = 0, len;
 
 	dom = sbi_zalloc(sizeof(*dom));
 	if (!dom)
@@ -389,25 +391,11 @@ static int __fdt_parse_domain(const void *fdt, int domain_offset, void *opaque)
 	SBI_HARTMASK_INIT(mask);
 	dom->possible_harts = mask;
 	val = fdt_getprop(fdt, domain_offset, "possible-harts", &len);
-	len = len / sizeof(u32);
-	if (val && len) {
-		for (i = 0; i < len; i++) {
-			cpu_offset = fdt_node_offset_by_phandle(fdt,
-							fdt32_to_cpu(val[i]));
-			if (cpu_offset < 0) {
-				err = cpu_offset;
-				goto fail_free_all;
-			}
-
-			err = fdt_parse_hart_id(fdt, cpu_offset, &val32);
-			if (err)
-				goto fail_free_all;
-
-			if (!fdt_node_is_enabled(fdt, cpu_offset))
-				continue;
-
-			sbi_hartmask_set_hartid(val32, mask);
-		}
+	len = val ? len / sizeof(u32) : 0;
+	for (int i = 0; i < len; i++) {
+		hartindex = fdt_cpu_phandle_to_hartindex(fdt32_to_cpu(val[i]));
+		if (sbi_hartindex_valid(hartindex))
+			sbi_hartmask_set_hartindex(hartindex, mask);
 	}
 
 	/* Setup memregions from DT */
@@ -461,15 +449,12 @@ static int __fdt_parse_domain(const void *fdt, int domain_offset, void *opaque)
 	dom->fw_region_inited = root.fw_region_inited;
 
 	/* Read "boot-hart" DT property */
-	val32 = current_hartid();
 	val = fdt_getprop(fdt, domain_offset, "boot-hart", &len);
-	if (val && len >= 4) {
-		cpu_offset = fdt_node_offset_by_phandle(fdt,
-							 fdt32_to_cpu(*val));
-		if (cpu_offset >= 0 && fdt_node_is_enabled(fdt, cpu_offset))
-			fdt_parse_hart_id(fdt, cpu_offset, &val32);
-	}
-	dom->boot_hartid = val32;
+	if (val && len >= 4)
+		hartindex = fdt_cpu_phandle_to_hartindex(fdt32_to_cpu(*val));
+	else
+		hartindex = current_hartindex();
+	dom->boot_hartid = sbi_hartindex_to_hartid(hartindex);
 
 	/* Read "next-arg1" DT property */
 	val64 = 0;

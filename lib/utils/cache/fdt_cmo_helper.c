@@ -10,6 +10,7 @@
 #include <sbi/sbi_scratch.h>
 #include <sbi_utils/cache/fdt_cache.h>
 #include <sbi_utils/cache/fdt_cmo_helper.h>
+#include <sbi_utils/fdt/fdt_cpu.h>
 #include <sbi_utils/fdt/fdt_helper.h>
 
 static unsigned long flc_offset;
@@ -67,22 +68,12 @@ int fdt_cmo_llc_enable(bool enable)
 
 static int fdt_cmo_cold_init(const void *fdt)
 {
-	struct sbi_scratch *scratch;
 	struct cache_device *dev;
-	int cpu_offset, cpus_offset, rc;
-	u32 hartid;
+	int cpu_offset, rc;
 
-	cpus_offset = fdt_path_offset(fdt, "/cpus");
-	if (cpus_offset < 0)
-		return SBI_EINVAL;
-
-	fdt_for_each_subnode(cpu_offset, fdt, cpus_offset) {
-		rc = fdt_parse_hart_id(fdt, cpu_offset, &hartid);
-		if (rc)
-			continue;
-
-		scratch = sbi_hartid_to_scratch(hartid);
-		if (!scratch)
+	sbi_for_each_hartindex(i) {
+		cpu_offset = fdt_cpu_hartindex_to_offset(i);
+		if (cpu_offset < 0)
 			continue;
 
 		rc = fdt_next_cache_get(fdt, cpu_offset, &dev);
@@ -91,7 +82,7 @@ static int fdt_cmo_cold_init(const void *fdt)
 		if (rc == SBI_ENOENT)
 			dev = NULL;
 
-		set_hart_flc(scratch, dev);
+		set_hart_flc(sbi_hartindex_to_scratch(i), dev);
 	}
 
 	return SBI_OK;
