@@ -976,8 +976,8 @@ int fdt_parse_aclint_node(const void *fdt, int nodeoffset,
 			  u32 *out_first_hartid, u32 *out_hart_count)
 {
 	const fdt32_t *val;
-	int i, rc, count, cpu_offset, cpu_intc_offset;
-	u32 phandle, hwirq, hartid, first_hartid, last_hartid;
+	int i, rc, count;
+	u32 phandle, hwirq, hartindex, hartid, first_hartid, last_hartid;
 	u32 match_hwirq = (for_timer) ? IRQ_M_TIMER : IRQ_M_SOFT;
 
 	if (nodeoffset < 0 || !fdt ||
@@ -1011,17 +1011,11 @@ int fdt_parse_aclint_node(const void *fdt, int nodeoffset,
 		phandle = fdt32_to_cpu(val[2 * i]);
 		hwirq = fdt32_to_cpu(val[(2 * i) + 1]);
 
-		cpu_intc_offset = fdt_node_offset_by_phandle(fdt, phandle);
-		if (cpu_intc_offset < 0)
+		hartindex = fdt_cpu_intc_phandle_to_hartindex(phandle);
+		if (!sbi_hartindex_valid(hartindex))
 			continue;
 
-		cpu_offset = fdt_parent_offset(fdt, cpu_intc_offset);
-		if (cpu_offset < 0)
-			continue;
-
-		rc = fdt_parse_hart_id(fdt, cpu_offset, &hartid);
-		if (rc)
-			continue;
+		hartid = sbi_hartindex_to_hartid(hartindex);
 
 		if (match_hwirq == hwirq) {
 			if (hartid < first_hartid)
@@ -1044,7 +1038,7 @@ int fdt_parse_plmt_node(const void *fdt, int nodeoffset, unsigned long *plmt_bas
 	const fdt32_t *val;
 	int rc, i, count;
 	uint64_t reg_addr, reg_size;
-	u32 phandle, hwirq, hartid, hcount;
+	u32 phandle, hwirq, hartindex, hcount;
 
 	if (nodeoffset < 0 || !fdt || !plmt_base ||
 	    !hart_count || !plmt_size)
@@ -1064,25 +1058,11 @@ int fdt_parse_plmt_node(const void *fdt, int nodeoffset, unsigned long *plmt_bas
 
 	hcount = 0;
 	for (i = 0; i < (count / 2); i++) {
-		int cpu_offset, cpu_intc_offset;
-
 		phandle = fdt32_to_cpu(val[2 * i]);
 		hwirq = fdt32_to_cpu(val[2 * i + 1]);
 
-		cpu_intc_offset = fdt_node_offset_by_phandle(fdt, phandle);
-		if (cpu_intc_offset < 0)
-			continue;
-
-		cpu_offset = fdt_parent_offset(fdt, cpu_intc_offset);
-		if (cpu_offset < 0)
-			continue;
-
-		rc = fdt_parse_hart_id(fdt, cpu_offset, &hartid);
-
-		if (rc)
-			continue;
-
-		if (SBI_HARTMASK_MAX_BITS <= sbi_hartid_to_hartindex(hartid))
+		hartindex = fdt_cpu_intc_phandle_to_hartindex(phandle);
+		if (!sbi_hartindex_valid(hartindex))
 			continue;
 
 		if (hwirq == IRQ_M_TIMER)
@@ -1100,7 +1080,7 @@ int fdt_parse_plicsw_node(const void *fdt, int nodeoffset, unsigned long *plicsw
 	const fdt32_t *val;
 	int rc, i, count;
 	uint64_t reg_addr, reg_size;
-	u32 phandle, hwirq, hartid, hcount;
+	u32 phandle, hwirq, hartindex, hcount;
 
 	if (nodeoffset < 0 || !fdt || !plicsw_base ||
 	    !hart_count || !size)
@@ -1120,25 +1100,11 @@ int fdt_parse_plicsw_node(const void *fdt, int nodeoffset, unsigned long *plicsw
 
 	hcount = 0;
 	for (i = 0; i < (count / 2); i++) {
-		int cpu_offset, cpu_intc_offset;
-
 		phandle = fdt32_to_cpu(val[2 * i]);
 		hwirq = fdt32_to_cpu(val[2 * i + 1]);
 
-		cpu_intc_offset = fdt_node_offset_by_phandle(fdt, phandle);
-		if (cpu_intc_offset < 0)
-			continue;
-
-		cpu_offset = fdt_parent_offset(fdt, cpu_intc_offset);
-		if (cpu_offset < 0)
-			continue;
-
-		rc = fdt_parse_hart_id(fdt, cpu_offset, &hartid);
-
-		if (rc)
-			continue;
-
-		if (SBI_HARTMASK_MAX_BITS <= sbi_hartid_to_hartindex(hartid))
+		hartindex = fdt_cpu_intc_phandle_to_hartindex(phandle);
+		if (!sbi_hartindex_valid(hartindex))
 			continue;
 
 		if (hwirq == IRQ_M_SOFT)

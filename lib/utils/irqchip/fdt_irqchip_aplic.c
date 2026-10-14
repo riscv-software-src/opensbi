@@ -12,6 +12,7 @@
 #include <sbi/riscv_asm.h>
 #include <sbi/sbi_error.h>
 #include <sbi/sbi_heap.h>
+#include <sbi_utils/fdt/fdt_cpu.h>
 #include <sbi_utils/fdt/fdt_helper.h>
 #include <sbi_utils/irqchip/fdt_irqchip.h>
 #include <sbi_utils/irqchip/aplic.h>
@@ -19,8 +20,8 @@
 static int irqchip_aplic_update_idc_map(const void *fdt, int nodeoff,
 					struct aplic_data *pd)
 {
-	int i, err, count, cpu_offset, cpu_intc_offset;
-	u32 phandle, hartid, hartindex;
+	int i, count;
+	u32 phandle, hartindex;
 	const fdt32_t *val;
 
 	val = fdt_getprop(fdt, nodeoff, "interrupts-extended", &count);
@@ -31,20 +32,8 @@ static int irqchip_aplic_update_idc_map(const void *fdt, int nodeoff,
 	for (i = 0; i < count; i += 2) {
 		phandle = fdt32_to_cpu(val[i]);
 
-		cpu_intc_offset = fdt_node_offset_by_phandle(fdt, phandle);
-		if (cpu_intc_offset < 0)
-			continue;
-
-		cpu_offset = fdt_parent_offset(fdt, cpu_intc_offset);
-		if (cpu_offset < 0)
-			continue;
-
-		err = fdt_parse_hart_id(fdt, cpu_offset, &hartid);
-		if (err)
-			continue;
-
-		hartindex = sbi_hartid_to_hartindex(hartid);
-		if (hartindex == -1U)
+		hartindex = fdt_cpu_intc_phandle_to_hartindex(phandle);
+		if (!sbi_hartindex_valid(hartindex))
 			continue;
 
 		pd->idc_map[i / 2] = hartindex;

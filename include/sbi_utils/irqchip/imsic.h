@@ -38,7 +38,7 @@ struct imsic_data {
 
 #ifdef CONFIG_IRQCHIP_IMSIC
 
-int imsic_map_hartid_to_data(u32 hartid, struct imsic_data *imsic, int file);
+int imsic_map_hartindex_to_data(u32 hartindex, struct imsic_data *imsic, int file);
 
 struct imsic_data *imsic_get_data(u32 hartindex);
 
