@@ -310,7 +310,7 @@ int sbi_domain_context_exit(void)
 				continue;
 
 			tmp = hart_context_get(dom, hartindex);
-			if (tmp && tmp->initialized)
+			if (!tmp || tmp->initialized)
 				continue;
 
 			if (!dom_ctx || tmp->dom->init_order < dom_ctx->dom->init_order)
