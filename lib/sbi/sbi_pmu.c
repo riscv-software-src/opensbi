@@ -937,6 +937,8 @@ int sbi_pmu_ctr_cfg_match(unsigned long cidx_base, unsigned long cidx_mask,
 	event_type = pmu_event_validate(phs, event_idx, event_data);
 	if (event_type < 0)
 		return SBI_EINVAL;
+	if (flags & ~SBI_PMU_CFG_FLAGS_VALID_MASK)
+		return SBI_ERR_INVALID_PARAM;
 	event_code = get_cidx_code(event_idx);
 
 	if (flags & SBI_PMU_CFG_FLAG_SKIP_MATCH) {

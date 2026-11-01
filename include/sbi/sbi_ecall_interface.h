@@ -303,6 +303,15 @@ struct sbi_pmu_event_info {
 		SBI_PMU_CFG_FLAG_SET_MINH    \
 	)
 
+/* Config match flags valid mask */
+#define SBI_PMU_CFG_FLAGS_VALID_MASK    \
+	( \
+		SBI_PMU_CFG_FLAG_SKIP_MATCH  | \
+		SBI_PMU_CFG_FLAG_CLEAR_VALUE | \
+		SBI_PMU_CFG_FLAG_AUTO_START  | \
+		SBI_PMU_CFG_EVENT_MASK         \
+	)
+
 /* Flags defined for counter start function */
 #define SBI_PMU_START_FLAG_SET_INIT_VALUE (1 << 0)
 #define SBI_PMU_START_FLAG_INIT_FROM_SNAPSHOT (1 << 1)
