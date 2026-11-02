@@ -26,6 +26,11 @@ struct mbox_chan {
 	 */
 #define MBOX_CHAN_MAX_ARGS	2
 	u32 chan_args[MBOX_CHAN_MAX_ARGS];
+	/**
+	 * Number of users holding this channel. Managed by
+	 * mbox_controller_request_chan() and mbox_controller_free_chan().
+	 */
+	u32 ref_count;
 };
 
 #define to_mbox_chan(__node)	\

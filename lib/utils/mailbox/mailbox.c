@@ -71,8 +71,10 @@ struct mbox_chan *mbox_controller_request_chan(struct mbox_controller *mbox,
 	sbi_list_for_each(pos, &mbox->chan_list) {
 		ret = to_mbox_chan(pos);
 		if (!sbi_memcmp(ret->chan_args, chan_args,
-				sizeof(ret->chan_args)))
+				sizeof(ret->chan_args))) {
+			ret->ref_count++;
 			return ret;
+		}
 	}
 
 	ret = mbox->request_chan(mbox, chan_args);
@@ -81,13 +83,17 @@ struct mbox_chan *mbox_controller_request_chan(struct mbox_controller *mbox,
 
 	ret->mbox = mbox;
 	sbi_memcpy(ret->chan_args, chan_args, sizeof(ret->chan_args));
+	ret->ref_count = 1;
 	sbi_list_add(&ret->node, &mbox->chan_list);
 	return ret;
 }
 
 void mbox_controller_free_chan(struct mbox_chan *chan)
 {
-	if (!chan || !chan->mbox)
+	if (!chan || !chan->mbox || !chan->ref_count)
+		return;
+
+	if (--chan->ref_count)
 		return;
 
 	sbi_list_del(&chan->node);
