@@ -444,7 +444,7 @@ static int imsic_program_msi(struct sbi_irqchip_device *chip,
 		      u32 eiid, u32 hart_index)
 {
 	struct imsic_data *imsic;
-	struct sbi_irqchip_msi_msg msg;
+	struct sbi_irqchip_msi_msg msg = {0};
 	int rc;
 
 	if (!chip)
@@ -460,6 +460,7 @@ static int imsic_program_msi(struct sbi_irqchip_device *chip,
 				__func__,
 				(unsigned long)eiid,
 				(unsigned long)hart_index, rc);
+		return rc;
 	}
 
 	rc = sbi_irqchip_write_msi(chip, eiid, &msg);
