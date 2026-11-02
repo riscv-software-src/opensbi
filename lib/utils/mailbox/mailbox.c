@@ -51,9 +51,9 @@ void mbox_controller_remove(struct mbox_controller *mbox)
 	while (!sbi_list_empty(&mbox->chan_list)) {
 		chan = sbi_list_first_entry(&mbox->chan_list,
 					    struct mbox_chan, node);
+		sbi_list_del(&chan->node);
 		if (mbox->free_chan)
 			mbox->free_chan(mbox, chan);
-		sbi_list_del(&chan->node);
 	}
 
 	sbi_list_del(&mbox->node);
@@ -90,9 +90,9 @@ void mbox_controller_free_chan(struct mbox_chan *chan)
 	if (!chan || !chan->mbox)
 		return;
 
+	sbi_list_del(&chan->node);
 	if (chan->mbox->free_chan)
 		chan->mbox->free_chan(chan->mbox, chan);
-	sbi_list_del(&chan->node);
 }
 
 int mbox_chan_xfer(struct mbox_chan *chan, struct mbox_xfer *xfer)
