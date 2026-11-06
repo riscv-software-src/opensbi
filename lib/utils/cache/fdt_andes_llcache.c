@@ -172,6 +172,7 @@ static int andes_llcache_probe(const void *fdt, int nodeoff, const struct fdt_ma
 
 static const struct fdt_match andes_llcache_match[] = {
 	{ .compatible = "andestech,llcache" },
+	{ .compatible = "andestech,ax45mp-cache" },
 	{},
 };
 
