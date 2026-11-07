@@ -96,6 +96,8 @@ struct hart_context {
 	unsigned long sstateen[4];
 	/** Smaia/Sscsrind supervisor indirect CSR selector */
 	unsigned long siselect;
+	/** Smcdeleg/Ssccfg supervisor counter inhibit register */
+	unsigned long scountinhibit;
 
 	/** Hypervisor context state */
 	struct hart_context_hext hext;
@@ -206,6 +208,12 @@ static int switch_to_next_domain_context(struct hart_context *ctx,
 	/* Save and restore Smaia/Sscsrind supervisor indirect CSR selector */
 	if (sbi_hart_has_extension(scratch, SBI_HART_EXT_SSCSRIND) || has_smaia)
 		ctx->siselect = csr_swap(CSR_SISELECT, dom_ctx->siselect);
+
+	/* Save and restore Smcdeleg/Ssccfg supervisor counter inhibit register */
+	if (sbi_hart_has_extension(scratch, SBI_HART_EXT_SSCCFG) &&
+	    (csr_read64(CSR_MENVCFG) & ENVCFG_CDE))
+		ctx->scountinhibit = csr_swap(CSR_SCOUNTINHIBIT,
+					     dom_ctx->scountinhibit);
 
 	/* Save SENVCFG before modifying hypervisor state CSRs. */
 	if (sbi_hart_priv_version(scratch) >= SBI_HART_PRIV_VER_1_12)
