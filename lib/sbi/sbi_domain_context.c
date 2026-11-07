@@ -18,8 +18,50 @@
 #include <sbi/sbi_domain_context.h>
 #include <sbi/sbi_platform.h>
 #include <sbi/sbi_trap.h>
+#include <sbi/sbi_timer.h>
 #include <sbi/sbi_vector.h>
 #include <sbi/sbi_fp.h>
+
+struct hart_context_hext {
+	/* Hypervisor state */
+	unsigned long hstatus;
+	unsigned long hedeleg;
+	unsigned long hideleg;
+	unsigned long hie;
+	unsigned long hgeie;
+	u64 henvcfg;
+	unsigned long htval;
+	unsigned long htinst;
+	unsigned long hvip;
+	unsigned long hgatp;
+	unsigned long hcounteren;
+	u64 htimedelta;
+	/* Smstateen hypervisor state */
+	u64 hstateen[4];
+	/* Smaia hypervisor state */
+	u64 hvien;
+	unsigned long hvictl;
+	u64 hviprio1;
+	u64 hviprio2;
+#if __riscv_xlen == 32
+	unsigned long hidelegh;
+	unsigned long hviph;
+	unsigned long vsieh;
+	unsigned long vsiph;
+#endif
+	/* Guest/VS state */
+	unsigned long vsstatus;
+	unsigned long vsie;
+	unsigned long vstvec;
+	unsigned long vsscratch;
+	unsigned long vsepc;
+	unsigned long vscause;
+	unsigned long vstval;
+	unsigned long vsip;
+	unsigned long vsatp;
+	/* Smaia/Sscsrind guest/VS indirect CSR selector */
+	unsigned long vsiselect;
+};
 
 /** Context representation for a hart within a domain */
 struct hart_context {
@@ -48,9 +90,15 @@ struct hart_context {
 	unsigned long scounteren;
 	/** Supervisor environment configuration register */
 	unsigned long senvcfg;
-	/** Supervisor resource management configuration register */
+	/** Ssqosid supervisor state */
 	unsigned long srmcfg;
+	/** Smstateen superviosr state */
+	unsigned long sstateen[4];
+	/** Smaia/Sscsrind supervisor indirect CSR selector */
+	unsigned long siselect;
 
+	/** Hypervisor context state */
+	struct hart_context_hext hext;
 	/** Float context state */
 	struct sbi_fp_context fp_ctx;
 	/** Vector context state */
@@ -115,6 +163,7 @@ static int switch_to_next_domain_context(struct hart_context *ctx,
 	struct sbi_trap_context *trap_ctx;
 	struct sbi_domain *current_dom, *target_dom;
 	struct sbi_scratch *scratch = sbi_scratch_thishart_ptr();
+	bool has_smaia = sbi_hart_has_extension(scratch, SBI_HART_EXT_SMAIA);
 
 	if (!ctx || !dom_ctx || ctx == dom_ctx)
 		return SBI_EINVAL;
@@ -137,10 +186,132 @@ static int switch_to_next_domain_context(struct hart_context *ctx,
 	ctx->satp	= csr_swap(CSR_SATP, dom_ctx->satp);
 	if (sbi_hart_priv_version(scratch) >= SBI_HART_PRIV_VER_1_10)
 		ctx->scounteren = csr_swap(CSR_SCOUNTEREN, dom_ctx->scounteren);
-	if (sbi_hart_priv_version(scratch) >= SBI_HART_PRIV_VER_1_12)
-		ctx->senvcfg	= csr_swap(CSR_SENVCFG, dom_ctx->senvcfg);
+
+	/* Save and restore Ssqosid state */
 	if (sbi_hart_has_extension(scratch, SBI_HART_EXT_SSQOSID))
 		ctx->srmcfg	= csr_swap(CSR_SRMCFG, dom_ctx->srmcfg);
+
+	/* Save and restore supervisor Smstateen state.*/
+	if (sbi_hart_has_extension(scratch, SBI_HART_EXT_SMSTATEEN)) {
+		ctx->sstateen[0] = csr_swap(CSR_SSTATEEN0,
+					    dom_ctx->sstateen[0]);
+		ctx->sstateen[1] = csr_swap(CSR_SSTATEEN1,
+					    dom_ctx->sstateen[1]);
+		ctx->sstateen[2] = csr_swap(CSR_SSTATEEN2,
+					    dom_ctx->sstateen[2]);
+		ctx->sstateen[3] = csr_swap(CSR_SSTATEEN3,
+					    dom_ctx->sstateen[3]);
+	}
+
+	/* Save and restore Smaia/Sscsrind supervisor indirect CSR selector */
+	if (sbi_hart_has_extension(scratch, SBI_HART_EXT_SSCSRIND) || has_smaia)
+		ctx->siselect = csr_swap(CSR_SISELECT, dom_ctx->siselect);
+
+	/* Save SENVCFG before modifying hypervisor state CSRs. */
+	if (sbi_hart_priv_version(scratch) >= SBI_HART_PRIV_VER_1_12)
+		ctx->senvcfg = csr_read(CSR_SENVCFG);
+
+	if (misa_extension('H')) {
+		/* Save outgoing VS state before modifying hypervisor state CSRs. */
+		ctx->hext.vsstatus = csr_read(CSR_VSSTATUS);
+		ctx->hext.vsie = csr_read(CSR_VSIE);
+		ctx->hext.vstvec = csr_read(CSR_VSTVEC);
+		ctx->hext.vsscratch = csr_read(CSR_VSSCRATCH);
+		ctx->hext.vsepc = csr_read(CSR_VSEPC);
+		ctx->hext.vscause = csr_read(CSR_VSCAUSE);
+		ctx->hext.vstval = csr_read(CSR_VSTVAL);
+		ctx->hext.vsip = csr_read(CSR_VSIP);
+		ctx->hext.vsatp = csr_read(CSR_VSATP);
+#if __riscv_xlen == 32
+		if (has_smaia) {
+			ctx->hext.vsieh = csr_read(CSR_VSIEH);
+			ctx->hext.vsiph = csr_read(CSR_VSIPH);
+		}
+#endif
+
+		/* Save and restore hypervisor state */
+		ctx->hext.hstatus = csr_swap(CSR_HSTATUS, dom_ctx->hext.hstatus);
+		ctx->hext.hedeleg = csr_swap(CSR_HEDELEG, dom_ctx->hext.hedeleg);
+		ctx->hext.hideleg = csr_swap(CSR_HIDELEG, dom_ctx->hext.hideleg);
+		ctx->hext.hie = csr_swap(CSR_HIE, dom_ctx->hext.hie);
+		ctx->hext.hgeie = csr_swap(CSR_HGEIE, dom_ctx->hext.hgeie);
+		if (sbi_hart_priv_version(scratch) >= SBI_HART_PRIV_VER_1_12)
+			ctx->hext.henvcfg = csr_swap64(CSR_HENVCFG,
+						       dom_ctx->hext.henvcfg);
+		ctx->hext.htval = csr_swap(CSR_HTVAL, dom_ctx->hext.htval);
+		ctx->hext.htinst = csr_swap(CSR_HTINST, dom_ctx->hext.htinst);
+		ctx->hext.hvip = csr_swap(CSR_HVIP, dom_ctx->hext.hvip);
+		ctx->hext.hgatp = csr_swap(CSR_HGATP, dom_ctx->hext.hgatp);
+		ctx->hext.hcounteren = csr_swap(CSR_HCOUNTEREN, dom_ctx->hext.hcounteren);
+		if (sbi_hart_has_extension(scratch, SBI_HART_EXT_ZICNTR)) {
+			ctx->hext.htimedelta = csr_swap64(CSR_HTIMEDELTA,
+							  dom_ctx->hext.htimedelta);
+		} else {
+			u64 old_delta = sbi_timer_get_delta();
+
+			sbi_timer_set_delta(dom_ctx->hext.htimedelta);
+#if __riscv_xlen == 32
+			sbi_timer_set_delta_upper(dom_ctx->hext.htimedelta >> 32);
+#endif
+			ctx->hext.htimedelta = old_delta;
+		}
+
+		/* Save and restore Smaia hypervisor state */
+		if (has_smaia) {
+#if __riscv_xlen == 32
+			ctx->hext.hidelegh = csr_swap(CSR_HIDELEGH,
+						      dom_ctx->hext.hidelegh);
+			ctx->hext.hviph = csr_swap(CSR_HVIPH,
+						   dom_ctx->hext.hviph);
+#endif
+			ctx->hext.hvien = csr_swap64(CSR_HVIEN,
+						     dom_ctx->hext.hvien);
+			ctx->hext.hvictl = csr_swap(CSR_HVICTL,
+						    dom_ctx->hext.hvictl);
+			ctx->hext.hviprio1 = csr_swap64(CSR_HVIPRIO1,
+						        dom_ctx->hext.hviprio1);
+			ctx->hext.hviprio2 = csr_swap64(CSR_HVIPRIO2,
+						        dom_ctx->hext.hviprio2);
+		}
+
+		/* Save and restore Smstateen hypervisor state */
+		if (sbi_hart_has_extension(scratch, SBI_HART_EXT_SMSTATEEN)) {
+			ctx->hext.hstateen[0] = csr_swap64(CSR_HSTATEEN0,
+							   dom_ctx->hext.hstateen[0]);
+			ctx->hext.hstateen[1] = csr_swap64(CSR_HSTATEEN1,
+							   dom_ctx->hext.hstateen[1]);
+			ctx->hext.hstateen[2] = csr_swap64(CSR_HSTATEEN2,
+							   dom_ctx->hext.hstateen[2]);
+			ctx->hext.hstateen[3] = csr_swap64(CSR_HSTATEEN3,
+							   dom_ctx->hext.hstateen[3]);
+		}
+
+		/* Save and restore Smaia/Sscsrind /VS indirect CSR selector */
+		if (sbi_hart_has_extension(scratch, SBI_HART_EXT_SSCSRIND) || has_smaia)
+			ctx->hext.vsiselect = csr_swap(CSR_VSISELECT,
+						       dom_ctx->hext.vsiselect);
+
+		/* Restore VS state after hypervisor state is restored. */
+		csr_write(CSR_VSSTATUS, dom_ctx->hext.vsstatus);
+		csr_write(CSR_VSIE, dom_ctx->hext.vsie);
+		csr_write(CSR_VSTVEC, dom_ctx->hext.vstvec);
+		csr_write(CSR_VSSCRATCH, dom_ctx->hext.vsscratch);
+		csr_write(CSR_VSEPC, dom_ctx->hext.vsepc);
+		csr_write(CSR_VSCAUSE, dom_ctx->hext.vscause);
+		csr_write(CSR_VSTVAL, dom_ctx->hext.vstval);
+		csr_write(CSR_VSIP, dom_ctx->hext.vsip);
+		csr_write(CSR_VSATP, dom_ctx->hext.vsatp);
+#if __riscv_xlen == 32
+		if (has_smaia) {
+			csr_write(CSR_VSIEH, dom_ctx->hext.vsieh);
+			csr_write(CSR_VSIPH, dom_ctx->hext.vsiph);
+		}
+#endif
+	}
+
+	/* Restore SENVCFG after the incoming HENVCFG is active. */
+	if (sbi_hart_priv_version(scratch) >= SBI_HART_PRIV_VER_1_12)
+		csr_write(CSR_SENVCFG, dom_ctx->senvcfg);
 
 	/* Eager context switch for float */
 	if (sbi_hart_has_extension(scratch, SBI_HART_EXT_F) ||
