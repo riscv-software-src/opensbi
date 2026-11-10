@@ -15,6 +15,7 @@
 #include <sbi/riscv_io.h>
 #include <sbi/sbi_console.h>
 #include <sbi/sbi_error.h>
+#include <sbi_utils/cache/fdt_cmo_helper.h>
 #include <sbi_utils/fdt/fdt_helper.h>
 
 static inline bool not_napot(unsigned long addr, unsigned long size)
@@ -109,6 +110,24 @@ static bool has_pma_region_overlap(unsigned long start, unsigned long size)
 	}
 
 	return false;
+}
+
+/*
+ * Non-cacheable accesses do not remove the lines a region left in the
+ * caches while it was cacheable, so flush the caches before a region
+ * changes its PMA.
+ */
+static void andes_pma_flush_caches(void)
+{
+	if ((csr_read(CSR_MMSC_CFG) & MMSC_CFG_CCTLCSR_MASK) &&
+	    (csr_read(CSR_MDCM_CFG) & MDCM_CFG_DSZ_MASK))
+		csr_write(CSR_MCCTLCOMMAND, MCCTLCOMMAND_L1D_WBINVAL_ALL);
+
+	RISCV_FENCE_I;
+
+#ifdef CONFIG_FDT_CACHE
+	fdt_cmo_llc_flush_all();
+#endif
 }
 
 static unsigned long andes_pma_setup(const struct andes_pma_region *pma_region,
@@ -257,6 +276,8 @@ int andes_pma_setup_regions(void *fdt,
 	if (!andes_sbi_probe_pma())
 		return SBI_ENOTSUPP;
 
+	andes_pma_flush_caches();
+
 	/* Configure the PMA regions */
 	dt_populate_cnt = 0;
 	for (i = 0; i < pma_regions_count; i++) {
@@ -325,6 +346,8 @@ int andes_sbi_set_pma(unsigned long pa, unsigned long size, u8 flags)
 			   __func__);
 		return SBI_ERR_FAILED;
 	}
+
+	andes_pma_flush_caches();
 
 	rc = andes_pma_setup(&region, entry_id);
 	if (rc == SBI_EINVAL) {
