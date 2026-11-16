@@ -872,6 +872,9 @@ static int add_memregion(struct sbi_domain *dom, const struct sbi_domain_memregi
 			return rc;
 		}
 
+		/* sanitize_domain() may have removed covered regions */
+		memregs_count = sbi_domain_used_memregions(dom);
+
 		/* Merge consecutive memregions with same order and flags */
 		reg_merged = false;
 		sbi_domain_for_each_memregion(dom, nreg) {
