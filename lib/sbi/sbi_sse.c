@@ -1022,7 +1022,11 @@ int sbi_sse_read_attrs(uint32_t event_id, uint32_t base_attr_id,
 	if (ret)
 		return ret;
 
-	sbi_hart_protection_temp_map_range(output_phys_lo, sizeof(unsigned long) * attr_count);
+	if (sbi_hart_protection_temp_map_range(output_phys_lo,
+					       sizeof(unsigned long) * attr_count)) {
+		sse_event_put(e);
+		return SBI_ERR_INVALID_ADDRESS;
+	}
 
 	/*
 	 * Copy all attributes at once since struct sse_event_attrs is matching
@@ -1059,7 +1063,9 @@ static int sse_write_attrs(struct sbi_sse_event *e, uint32_t base_attr_id,
 	if (attr_count > SBI_SSE_ATTR_MAX)
 		return SBI_ERR_INVALID_PARAM;
 
-	sbi_hart_protection_temp_map_range(input_phys, sizeof(unsigned long) * attr_count);
+	if (sbi_hart_protection_temp_map_range(input_phys,
+					       sizeof(unsigned long) * attr_count))
+		return SBI_ERR_INVALID_ADDRESS;
 
 	/*
 	 * Snapshot the attributes so that the values checked below are the

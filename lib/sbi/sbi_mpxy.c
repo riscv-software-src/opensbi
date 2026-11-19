@@ -401,7 +401,9 @@ int sbi_mpxy_set_shmem(unsigned long shmem_phys_lo,
 	if (flags == SBI_EXT_MPXY_SHMEM_FLAG_OVERWRITE_RETURN) {
 		ret_buf = (unsigned long *)(ulong)SHMEM_PHYS_ADDR(shmem_phys_hi,
 								  shmem_phys_lo);
-		sbi_hart_protection_temp_map_range((unsigned long)ret_buf, mpxy_shmem_size);
+		if (sbi_hart_protection_temp_map_range((unsigned long)ret_buf,
+						       mpxy_shmem_size))
+			return SBI_ERR_INVALID_ADDRESS;
 		ret_buf[0] = cpu_to_lle(ms->shmem.shmem_addr_lo);
 		ret_buf[1] = cpu_to_lle(ms->shmem.shmem_addr_hi);
 		sbi_hart_protection_temp_unmap_range((unsigned long)ret_buf, mpxy_shmem_size);
@@ -436,7 +438,9 @@ int sbi_mpxy_get_channel_ids(u32 start_index)
 		return SBI_ERR_INVALID_PARAM;
 
 	shmem_base = hart_shmem_base(ms);
-	sbi_hart_protection_temp_map_range((unsigned long)hart_shmem_base(ms), mpxy_shmem_size);
+	if (sbi_hart_protection_temp_map_range((unsigned long)hart_shmem_base(ms),
+					       mpxy_shmem_size))
+		return SBI_ERR_FAILED;
 
 	/** number of channel ids which can be stored in shmem adjusting
 	 * for remaining and returned fields */
@@ -499,7 +503,9 @@ int sbi_mpxy_read_attrs(u32 channel_id, u32 base_attr_id, u32 attr_count)
 	shmem_base = hart_shmem_base(ms);
 	end_id = (u64)base_attr_id + attr_count - 1;
 
-	sbi_hart_protection_temp_map_range((unsigned long)hart_shmem_base(ms), mpxy_shmem_size);
+	if (sbi_hart_protection_temp_map_range((unsigned long)hart_shmem_base(ms),
+					       mpxy_shmem_size))
+		return SBI_ERR_FAILED;
 
 	/* Standard attributes range check */
 	if (mpxy_is_std_attr(base_attr_id)) {
@@ -652,7 +658,9 @@ int sbi_mpxy_write_attrs(u32 channel_id, u32 base_attr_id, u32 attr_count)
 	shmem_base = hart_shmem_base(ms);
 	end_id = (u64)base_attr_id + attr_count - 1;
 
-	sbi_hart_protection_temp_map_range((unsigned long)shmem_base, mpxy_shmem_size);
+	if (sbi_hart_protection_temp_map_range((unsigned long)shmem_base,
+					       mpxy_shmem_size))
+		return SBI_ERR_FAILED;
 
 	mem_ptr = (u32 *)shmem_base;
 
@@ -742,7 +750,9 @@ int sbi_mpxy_send_message(u32 channel_id, u8 msg_id,
 		return SBI_ERR_INVALID_PARAM;
 
 	shmem_base = hart_shmem_base(ms);
-	sbi_hart_protection_temp_map_range((unsigned long)shmem_base, mpxy_shmem_size);
+	if (sbi_hart_protection_temp_map_range((unsigned long)shmem_base,
+					       mpxy_shmem_size))
+		return SBI_ERR_FAILED;
 
 	if (resp_data_len) {
 		resp_buf = shmem_base;
@@ -790,7 +800,9 @@ int sbi_mpxy_get_notification_events(u32 channel_id, unsigned long *events_len)
 		return SBI_ERR_NOT_SUPPORTED;
 
 	shmem_base = hart_shmem_base(ms);
-	sbi_hart_protection_temp_map_range((unsigned long)shmem_base, mpxy_shmem_size);
+	if (sbi_hart_protection_temp_map_range((unsigned long)shmem_base,
+					       mpxy_shmem_size))
+		return SBI_ERR_FAILED;
 	eventsbuf = shmem_base;
 	ret = channel->get_notification_events(channel, eventsbuf,
 					       mpxy_shmem_size,

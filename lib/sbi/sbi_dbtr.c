@@ -669,8 +669,10 @@ int sbi_dbtr_read_trig(unsigned long smode,
 
 	shmem_base = hart_shmem_base(hs);
 
-	sbi_hart_protection_temp_map_range((unsigned long)shmem_base,
-					   trig_count * sizeof(*entry));
+	if (sbi_hart_protection_temp_map_range((unsigned long)shmem_base,
+					       trig_count * sizeof(*entry)))
+		return SBI_ERR_FAILED;
+
 	for_each_trig_entry(shmem_base, trig_count, typeof(*entry), entry) {
 		xmit = &entry->data;
 		trig = INDEX_TO_TRIGGER((_idx + trig_idx_base));
@@ -715,8 +717,11 @@ int sbi_dbtr_install_trig(unsigned long smode,
 		return SBI_ERR_NO_SHMEM;
 
 	shmem_base = hart_shmem_base(hs);
-	sbi_hart_protection_temp_map_range((unsigned long)shmem_base,
-					   trig_count * sizeof(*entry));
+	if (sbi_hart_protection_temp_map_range((unsigned long)shmem_base,
+					       trig_count * sizeof(*entry))) {
+		*out = 0;
+		return SBI_ERR_FAILED;
+	}
 
 	/*
 	 * SBI v3.0 sec 19.4 requires SBI_ERR_NOT_SUPPORTED when a trigger
@@ -909,7 +914,10 @@ int sbi_dbtr_update_trig(unsigned long smode,
 	tdata3_impl = tdata_implemented(CSR_TDATA3);
 
 	for_each_trig_entry(shmem_base, trig_count, typeof(*entry), entry) {
-		sbi_hart_protection_temp_map_range((unsigned long)entry, sizeof(*entry));
+		if (sbi_hart_protection_temp_map_range((unsigned long)entry,
+						       sizeof(*entry)))
+			return SBI_ERR_FAILED;
+
 		trig_idx = entry->id.idx;
 
 		if (trig_idx >= hs->total_trigs) {
