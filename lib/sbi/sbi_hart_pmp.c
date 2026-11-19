@@ -337,6 +337,10 @@ static int sbi_hart_smepmp_temp_map_range(struct sbi_scratch *scratch,
 	if (sbi_hart_is_pmp_enabled(SBI_SMEPMP_RESV_ENTRY))
 		return SBI_ENOSPC;
 
+	/* An empty range needs no entry, and addr + size - 1 would wrap. */
+	if (!size)
+		return SBI_OK;
+
 	for (order = MAX(sbi_hart_pmp_log2gran(scratch), log2roundup(size));
 	     order <= __riscv_xlen; order++) {
 		if (order < __riscv_xlen) {
@@ -350,6 +354,17 @@ static int sbi_hart_smepmp_temp_map_range(struct sbi_scratch *scratch,
 			return SBI_EFAIL;
 		}
 	}
+
+	/*
+	 * The block is aligned down, so it can reach below the range the
+	 * caller validated. It is programmed into the lowest numbered PMP
+	 * entry and carries no execute permission, so a block that covers
+	 * the firmware revokes M-mode's access to its own text.
+	 */
+	if (!sbi_domain_check_addr_range(sbi_domain_thishart_ptr(), base,
+					 1UL << order, PRV_S,
+					 SBI_DOMAIN_READ | SBI_DOMAIN_WRITE))
+		return SBI_EFAIL;
 
 	sbi_platform_pmp_set(sbi_platform_ptr(scratch), SBI_SMEPMP_RESV_ENTRY,
 			     SBI_DOMAIN_MEMREGION_SHARED_SURW_MRW,
