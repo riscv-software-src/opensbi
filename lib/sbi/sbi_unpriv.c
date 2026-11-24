@@ -213,6 +213,8 @@ ulong sbi_get_insn(ulong mepc, struct sbi_trap_info *trap)
 	trap->cause = 0;
 
 	asm volatile(
+	    ".option push\n"
+	    ".option norvc\n"
 	    "add %[tinfo], %[taddr], zero\n"
 	    "csrrw %[mtvec], " STR(CSR_MTVEC) ", %[mtvec]\n"
 	    "csrrs %[mstatus], " STR(CSR_MSTATUS) ", %[mprv]\n"
@@ -224,7 +226,8 @@ ulong sbi_get_insn(ulong mepc, struct sbi_trap_info *trap)
 	    "sll %[ttmp], %[ttmp], 16\n"
 	    "add %[insn], %[insn], %[ttmp]\n"
 	    "2: csrw " STR(CSR_MSTATUS) ", %[mstatus]\n"
-	    "csrw " STR(CSR_MTVEC) ", %[mtvec]"
+	    "csrw " STR(CSR_MTVEC) ", %[mtvec]\n"
+	    ".option pop\n"
 	    : [mstatus] "+&r"(mstatus), [mtvec] "+&r"(mtvec),
 	      [tinfo] "+&r"(tinfo), [ttmp] "+&r"(ttmp),
 	      [insn] "+&r"(insn)
