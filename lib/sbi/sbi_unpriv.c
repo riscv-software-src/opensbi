@@ -227,7 +227,7 @@ ulong sbi_get_insn(ulong mepc, struct sbi_trap_info *trap)
 	    "csrw " STR(CSR_MTVEC) ", %[mtvec]"
 	    : [mstatus] "+&r"(mstatus), [mtvec] "+&r"(mtvec),
 	      [tinfo] "+&r"(tinfo), [ttmp] "+&r"(ttmp),
-	      [insn] "=&r"(insn)
+	      [insn] "+&r"(insn)
 	    : [mprv] "r"(MSTATUS_MPRV | MSTATUS_MXR),
 	      [taddr] "r"((ulong)trap), [addr] "r"(mepc)
 	    : "memory");
