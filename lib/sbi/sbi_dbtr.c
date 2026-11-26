@@ -460,16 +460,26 @@ static inline void update_bit(unsigned long new, int nr, volatile unsigned long 
 		__clear_bit(nr, addr);
 }
 
-static void dbtr_trigger_enable(struct sbi_dbtr_trigger *trig)
+static int dbtr_trigger_valid(unsigned long type, unsigned long tdata);
+
+static int dbtr_trigger_enable(struct sbi_dbtr_trigger *trig)
 {
 	unsigned long state;
 	unsigned long tdata1;
 
 	if (!trig || !(trig->state & RV_DBTR_BIT_MASK(TS, MAPPED)))
-		return;
+		return SBI_ERR_FAILED;
 
 	state = trig->state;
 	tdata1 = trig->tdata1;
+
+	/*
+	 * Validate tdata1 before programming CSR. S-mode can modify the shared
+	 * memory between the validation pass and the install pass, allowing an
+	 * invalid configuration (with DMODE or M bit set) to reach CSR_TDATA1.
+	 */
+	if (!dbtr_trigger_valid(TDATA1_GET_TYPE(tdata1), tdata1))
+		return SBI_ERR_INVALID_PARAM;
 
 	switch (TDATA1_GET_TYPE(tdata1)) {
 	case RISCV_DBTR_TRIG_MCONTROL:
@@ -516,6 +526,8 @@ static void dbtr_trigger_enable(struct sbi_dbtr_trigger *trig)
 	tdata_write_safe(CSR_TDATA2, trig->tdata2);
 	tdata_write_safe(CSR_TDATA3, trig->tdata3);
 	csr_write(CSR_TDATA1, trig->tdata1);
+
+	return SBI_SUCCESS;
 }
 
 static void dbtr_trigger_disable(struct sbi_dbtr_trigger *trig)
@@ -687,6 +699,7 @@ int sbi_dbtr_install_trig(unsigned long smode,
 	unsigned long ctrl;
 	u32 claimed = 0;
 	int slot;
+	int ret;
 	struct sbi_dbtr_trigger *trig;
 	struct sbi_dbtr_hart_triggers_state *hs = NULL;
 	bool tdata2_impl, tdata3_impl;
@@ -796,7 +809,14 @@ int sbi_dbtr_install_trig(unsigned long smode,
 					 lle_to_cpu(recv->tdata3));
 
 		dbtr_trigger_setup(trig,  recv);
-		dbtr_trigger_enable(trig);
+		ret = dbtr_trigger_enable(trig);
+		if (ret != SBI_SUCCESS) {
+			sbi_free_trigger(trig);
+			*out = _idx;
+			sbi_hart_protection_temp_unmap_range((unsigned long)shmem_base,
+							     trig_count * sizeof(*entry));
+			return ret;
+		}
 		xmit->idx = cpu_to_lle(trig->index);
 
 	}
@@ -839,6 +859,7 @@ int sbi_dbtr_enable_trig(unsigned long trig_idx_base,
 	unsigned long idx = trig_idx_base;
 	struct sbi_dbtr_trigger *trig;
 	struct sbi_dbtr_hart_triggers_state *hs;
+	int ret;
 
 	hs = dbtr_thishart_state_ptr();
 	if (!hs)
@@ -847,7 +868,9 @@ int sbi_dbtr_enable_trig(unsigned long trig_idx_base,
 	for_each_set_bit_from(idx, &trig_mask, hs->total_trigs) {
 		trig = INDEX_TO_TRIGGER(idx);
 		sbi_dprintf("%s: enable trigger %lu\n", __func__, idx);
-		dbtr_trigger_enable(trig);
+		ret = dbtr_trigger_enable(trig);
+		if (ret != SBI_SUCCESS)
+			return ret;
 	}
 
 	return SBI_SUCCESS;
@@ -862,6 +885,7 @@ int sbi_dbtr_update_trig(unsigned long smode,
 	void *shmem_base = NULL;
 	struct sbi_dbtr_hart_triggers_state *hs = NULL;
 	bool tdata2_impl, tdata3_impl;
+	int ret;
 
 	hs = dbtr_thishart_state_ptr();
 	if (!hs)
@@ -916,7 +940,9 @@ int sbi_dbtr_update_trig(unsigned long smode,
 
 		dbtr_trigger_setup(trig, &entry->data);
 		sbi_hart_protection_temp_unmap_range((unsigned long)entry, sizeof(*entry));
-		dbtr_trigger_enable(trig);
+		ret = dbtr_trigger_enable(trig);
+		if (ret != SBI_SUCCESS)
+			return ret;
 	}
 
 	return SBI_SUCCESS;
