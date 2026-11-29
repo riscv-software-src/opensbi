@@ -61,7 +61,6 @@ static struct aclint_mtimer_data mtimer = {
 static int ariane_early_init(bool cold_boot)
 {
 	const void *fdt;
-	struct plic_data plic_data = plic;
 	uint64_t clint_addr;
 	u32 aclint_freq;
 	int rc;
@@ -88,9 +87,12 @@ static int ariane_early_init(bool cold_boot)
 				       ACLINT_DEFAULT_MTIMECMP_OFFSET;
 	}
 
-	rc = fdt_parse_plic(fdt, &plic_data, "riscv,plic0");
-	if (!rc)
-		plic = plic_data;
+	/*
+	 * struct plic_data ends with a flexible array member, so it must
+	 * not be copied to or from a local variable. fdt_parse_plic() leaves
+	 * the defaults untouched when it fails.
+	 */
+	fdt_parse_plic(fdt, &plic, "riscv,plic0");
 
 	return aclint_mswi_cold_init(&mswi);
 }
