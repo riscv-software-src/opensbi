@@ -21,7 +21,6 @@
 #define FW_HEADER_MAGIC_VALUE		0x4942534f /* ASCII string "OSBI" */
 #define FW_HEADER_VERSION		0x1
 #define FW_HEADER_SIZE			128
-#define FW_HEADER_RESERVED_OFFSET	0x38
 #define FW_HEADER_FLAGS_OVERRIDE_A0	(1 << 0) /* override a0 with mhartid */
 #define FW_HEADER_FLAGS_OVERRIDE_A1	(1 << 1)
 #define FW_HEADER_FLAGS_OVERRIDE_A2	(1 << 2)
@@ -75,11 +74,12 @@ _start:
 	 *   0x0c     4  firmware XLEN
 	 *   0x10     4  firmware size (_fw_end - _fw_start)
 	 *   0x14     4  flags (FW_HEADER_FLAGS_*)
-	 *   0x18     8  override value for a1
-	 *   0x20     8  reserved (upper half of the a1 value on RV128)
-	 *   0x28     8  override value for a2
-	 *   0x30     8  reserved (upper half of the a2 value on RV128)
-	 *   0x38    72  reserved
+	 *   0x18     8  reserved
+	 *   0x20     8  override value for a1
+	 *   0x28     8  reserved (upper half of the a1 value on RV128)
+	 *   0x30     8  override value for a2
+	 *   0x38     8  reserved (upper half of the a2 value on RV128)
+	 *   0x40    64  reserved
 	 */
 _fw_header_jump:
 	/*
@@ -103,6 +103,7 @@ _fw_header_size:
 	.word	(_fw_end - _fw_start)
 _fw_header_flags:
 	.word	0
+	.dword	0			/* reserved */
 _fw_header_override_a1:
 	.dword	0
 	.dword	0			/* reserved */
@@ -110,7 +111,7 @@ _fw_header_override_a2:
 	.dword	0
 	.dword	0			/* reserved */
 	/* Reserved, pads the header up to FW_HEADER_SIZE bytes */
-	.fill	(FW_HEADER_SIZE - FW_HEADER_RESERVED_OFFSET), 1, 0
+	.fill	(FW_HEADER_SIZE - (. - _start)), 1, 0
 _start_real:
 	/*
 	 * Override a0, a1 and a2 with the values from the firmware header.
