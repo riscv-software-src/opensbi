@@ -10,6 +10,7 @@
 #ifndef __SBI_BITOPS_H__
 #define __SBI_BITOPS_H__
 
+#include <sbi/sbi_error.h>
 #include <sbi/sbi_types.h>
 
 #define BITS_PER_LONG		(8 * __SIZEOF_LONG__)
@@ -37,6 +38,21 @@
 
 #define GENMASK_ULL(h, l) \
 	(((~0ULL) - (1ULL << (l)) + 1) & (~0ULL >> (BITS_PER_LONG_LONG - 1 - (h))))
+
+/* Form a shifted field mask without shifting by the word size. */
+static inline int sbi_make_field_mask(u32 bits, u32 shift, unsigned long *mask)
+{
+	if (!bits) {
+		*mask = 0;
+		return 0;
+	}
+	if (shift >= BITS_PER_LONG || bits > BITS_PER_LONG - shift)
+		return SBI_EINVAL;
+
+	*mask = GENMASK(shift + bits - 1, shift);
+	return 0;
+}
+
 /**
  * sbi_ffs - find first (less-significant) set bit in a long word.
  * @word: The word to search

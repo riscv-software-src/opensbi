@@ -11,6 +11,7 @@
 #include <sbi/riscv_asm.h>
 #include <sbi/riscv_io.h>
 #include <sbi/riscv_encoding.h>
+#include <sbi/sbi_bitops.h>
 #include <sbi/sbi_console.h>
 #include <sbi/sbi_csr_detect.h>
 #include <sbi/sbi_domain.h>
@@ -302,8 +303,10 @@ static int imsic_warm_irqchip_init(struct sbi_irqchip_device *dev)
 
 int imsic_data_check(struct imsic_data *imsic)
 {
-	u32 i, tmp;
-	unsigned long base_addr, addr, mask;
+	unsigned long guest_mask, hart_mask, group_mask;
+	unsigned long fixed_mask, base_addr, addr;
+	u32 i;
+	int rc;
 
 	/* Sanity checks */
 	if (!imsic ||
@@ -311,27 +314,24 @@ int imsic_data_check(struct imsic_data *imsic)
 	    (IMSIC_MAX_ID < imsic->num_ids))
 		return SBI_EINVAL;
 
-	tmp = BITS_PER_LONG - IMSIC_MMIO_PAGE_SHIFT;
-	if (tmp < imsic->guest_index_bits)
-		return SBI_EINVAL;
+	rc = sbi_make_field_mask(imsic->guest_index_bits, IMSIC_MMIO_PAGE_SHIFT,
+				 &guest_mask);
+	if (rc)
+		return rc;
+	rc = sbi_make_field_mask(imsic->hart_index_bits,
+				 IMSIC_MMIO_PAGE_SHIFT + imsic->guest_index_bits,
+				 &hart_mask);
+	if (rc)
+		return rc;
 
-	tmp = BITS_PER_LONG - IMSIC_MMIO_PAGE_SHIFT -
-	      imsic->guest_index_bits;
-	if (tmp < imsic->hart_index_bits)
+	if (imsic->group_index_bits &&
+	    imsic->group_index_shift < IMSIC_MMIO_PAGE_SHIFT +
+				       imsic->guest_index_bits + imsic->hart_index_bits)
 		return SBI_EINVAL;
-
-	tmp = BITS_PER_LONG - IMSIC_MMIO_PAGE_SHIFT -
-	      imsic->guest_index_bits - imsic->hart_index_bits;
-	if (tmp < imsic->group_index_bits)
-		return SBI_EINVAL;
-
-	tmp = IMSIC_MMIO_PAGE_SHIFT + imsic->guest_index_bits +
-	      imsic->hart_index_bits;
-	if (imsic->group_index_shift < tmp)
-		return SBI_EINVAL;
-	tmp = imsic->group_index_bits + imsic->group_index_shift - 1;
-	if (tmp >= BITS_PER_LONG)
-		return SBI_EINVAL;
+	rc = sbi_make_field_mask(imsic->group_index_bits, imsic->group_index_shift,
+				 &group_mask);
+	if (rc)
+		return rc;
 
 	/*
 	 * Number of interrupt identities should be 1 less than
@@ -345,24 +345,14 @@ int imsic_data_check(struct imsic_data *imsic)
 		return SBI_EINVAL;
 
 	/* Match patter of each regset */
-	base_addr = imsic->regs[0].addr;
-	base_addr &= ~((1UL << (imsic->guest_index_bits +
-				 imsic->hart_index_bits +
-				 IMSIC_MMIO_PAGE_SHIFT)) - 1);
-	base_addr &= ~(((1UL << imsic->group_index_bits) - 1) <<
-			imsic->group_index_shift);
+	fixed_mask = ~(group_mask | hart_mask | guest_mask |
+		       (IMSIC_MMIO_PAGE_SZ - 1));
+	base_addr = imsic->regs[0].addr & fixed_mask;
 	for (i = 0; i < IMSIC_MAX_REGS && imsic->regs[i].size; i++) {
-		mask = (1UL << imsic->guest_index_bits) * IMSIC_MMIO_PAGE_SZ;
-		mask -= 1UL;
-		if (imsic->regs[i].size & mask)
+		if (imsic->regs[i].size & (guest_mask | (IMSIC_MMIO_PAGE_SZ - 1)))
 			return SBI_EINVAL;
 
-		addr = imsic->regs[i].addr;
-		addr &= ~((1UL << (imsic->guest_index_bits +
-					 imsic->hart_index_bits +
-					 IMSIC_MMIO_PAGE_SHIFT)) - 1);
-		addr &= ~(((1UL << imsic->group_index_bits) - 1) <<
-				imsic->group_index_shift);
+		addr = imsic->regs[i].addr & fixed_mask;
 		if (base_addr != addr)
 			return SBI_EINVAL;
 	}
