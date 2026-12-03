@@ -146,6 +146,7 @@ static int mpxy_rpmi_copy_payload(struct mpxy_bridge_src_ctx *src,
 static int mpxy_rpmi_mm_complete(struct mpxy_bridge_src_ctx *src,
 				  void *msgbuf, u32 msg_len)
 {
+	struct rpmi_mm_get_attributes_rsp *attr_rsp;
 	const u8 *payload;
 	u32 payload_len;
 	int ret;
@@ -157,7 +158,6 @@ static int mpxy_rpmi_mm_complete(struct mpxy_bridge_src_ctx *src,
 
 	switch (src->header.service_id) {
 		case RPMI_MM_SRV_GET_ATTRIBUTES:
-			struct rpmi_mm_get_attributes_rsp *attr_rsp;
 			attr_rsp = 	(struct rpmi_mm_get_attributes_rsp *)payload;
 
 			mm_shmem.addr = ((u64)le32_to_cpu(attr_rsp->mma.shmem_addr_hi) << 32) |
