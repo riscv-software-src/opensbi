@@ -42,8 +42,11 @@
 
 .macro CLEAR_MDT tmp
 #if __riscv_xlen == 32
+	lw	\tmp, _mstatush_present
+	beqz	\tmp, .Lskip_mdt_\@
 	li 	\tmp, MSTATUSH_MDT
 	csrc	CSR_MSTATUSH, \tmp
+.Lskip_mdt_\@:
 #else
 	li 	\tmp, MSTATUS_MDT
 	csrc	CSR_MSTATUS, \tmp
@@ -200,6 +203,24 @@ _bss_zero:
 	REG_S	zero, (s4)
 	add	s4, s4, __SIZEOF_POINTER__
 	blt	s4, s5, _bss_zero
+
+#if __riscv_xlen == 32
+	/*
+	 * mstatush only exists since privileged spec v1.12. Without it the
+	 * csrc traps to 1: and _mstatush_present stays zero. Such a hart
+	 * has no Smdbltrp (MDT lives in mstatush on RV32), so there is no
+	 * MDT to clear.
+	 */
+	lla	s4, 1f
+	csrw	CSR_MTVEC, s4
+	li	t0, MSTATUSH_MDT
+	csrc	CSR_MSTATUSH, t0
+	lla	t0, _mstatush_present
+	li	s4, 1
+	sw	s4, (t0)
+	.align	3
+1:
+#endif
 
 	/* Setup temporary trap handler */
 	lla	s4, _start_hang
@@ -501,6 +522,10 @@ _boot_lottery:
 	RISCV_PTR	0
 _boot_status:
 	RISCV_PTR	0
+#if __riscv_xlen == 32
+_mstatush_present:
+	.word	0
+#endif
 
 	.section .entry, "ax", %progbits
 	.align 3
