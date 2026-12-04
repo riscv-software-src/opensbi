@@ -89,6 +89,11 @@ SECTIONS
 
 	PROVIDE(_payload_end = .);
 
+	/DISCARD/ :
+	{
+		*(.dynamic .dynstr .dynsym)
+	}
+
 	/* ld.bfd always adds _GLOBAL_OFFSET_TABLE_, or this would be zero. */
 	ASSERT((SIZEOF(.got) <= 8),
 		"Firmware should not have a GOT. Use `lla` instead of `la` in assembly.")

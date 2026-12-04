@@ -39,11 +39,6 @@
 		. = ALIGN(8);
 	}
 
-	.dynsym :
-	{
-		*(.dynsym)
-	}
-
 	. = ALIGN(0x1000); /* Ensure next section is page aligned */
 
 	.rela.dyn : {
@@ -60,8 +55,7 @@
 	 * PMP regions must be to be power-of-2. RX/RW will have separate
 	 * regions, so ensure that the split is power-of-2.
 	 */
-	. = ALIGN(1 << LOG2CEIL((SIZEOF(.rodata) + SIZEOF(.text)
-				+ SIZEOF(.dynsym) + SIZEOF(.rela.dyn))));
+	. = ALIGN(1 << LOG2CEIL(SIZEOF(.text) + SIZEOF(.rodata) + SIZEOF(.rela.dyn)));
 
 	PROVIDE(_fw_rw_start = .);
 
@@ -105,6 +99,11 @@
 	. = ALIGN(0x1000); /* Need this to create proper sections */
 
 	PROVIDE(_fw_end = .);
+
+	/DISCARD/ :
+	{
+		*(.dynamic .dynstr .dynsym)
+	}
 
 	/* ld.bfd always adds _GLOBAL_OFFSET_TABLE_, or this would be zero. */
 	ASSERT((SIZEOF(.got) <= 8),
