@@ -29,21 +29,13 @@
 
 	/* Beginning of the read-only data sections */
 
-	PROVIDE(_rodata_start = .);
-
 	.rodata :
 	{
+		PROVIDE(_rodata_start = .);
 		*(.rodata .rodata.*)
 		. = ALIGN(8);
+		PROVIDE(_rodata_end = .);
 	}
-
-	.rela.dyn : {
-		PROVIDE(__rela_dyn_start = .);
-		*(.rela*)
-		PROVIDE(__rela_dyn_end = .);
-	}
-
-	PROVIDE(_rodata_end = .);
 
 	/* End of the read-only data sections */
 
@@ -51,7 +43,7 @@
 	 * PMP regions must be to be power-of-2. RX/RW will have separate
 	 * regions, so ensure that the split is power-of-2.
 	 */
-	. = ALIGN(1 << LOG2CEIL(SIZEOF(.text) + SIZEOF(.rodata) + SIZEOF(.rela.dyn)));
+	. = ALIGN(1 << LOG2CEIL(SIZEOF(.text) + SIZEOF(.rodata)));
 
 	PROVIDE(_fw_rw_start = .);
 
@@ -75,6 +67,12 @@
 	.htif :
 	{
 		*(.htif)
+	}
+
+	.rela.dyn : {
+		PROVIDE(__rela_dyn_start = .);
+		*(.rela*)
+		PROVIDE(__rela_dyn_end = .);
 	}
 
 	.bss :
