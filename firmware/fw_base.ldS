@@ -100,3 +100,7 @@
 	. = ALIGN(0x1000); /* Need this to create proper sections */
 
 	PROVIDE(_fw_end = .);
+
+	/* ld.bfd always adds _GLOBAL_OFFSET_TABLE_, or this would be zero. */
+	ASSERT((SIZEOF(.got) <= 8),
+		"Firmware should not have a GOT. Use `lla` instead of `la` in assembly.")
