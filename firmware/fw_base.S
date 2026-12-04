@@ -1002,7 +1002,7 @@ _reset_regs:
 	.globl __stack_chk_fail
 	.type __stack_chk_fail, %function
 __stack_chk_fail:
-	la	a0, .Lstack_corrupt_msg
+	lla	a0, .Lstack_corrupt_msg
 	call	sbi_panic
 
 #ifdef FW_FDT_PATH
