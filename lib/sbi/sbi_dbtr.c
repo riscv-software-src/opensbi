@@ -229,6 +229,33 @@ static inline void sbi_free_trigger(struct sbi_dbtr_trigger *trig)
 	hart_state->available_trigs++;
 }
 
+static void dbtr_trigger_clear(struct sbi_dbtr_trigger *trig)
+{
+	if (!trig || !(trig->state & RV_DBTR_BIT_MASK(TS, MAPPED)))
+		return;
+
+	csr_write(CSR_TSELECT, trig->index);
+	csr_write(CSR_TDATA1, 0x0);
+	tdata_write_safe(CSR_TDATA2, 0x0);
+	tdata_write_safe(CSR_TDATA3, 0x0);
+}
+
+/*
+ * Release all triggers of the hart, in software and in hardware. Used on
+ * a warm start, where the new supervisor instance did not install them.
+ */
+static void dbtr_hart_triggers_reset(struct sbi_dbtr_hart_triggers_state *hs)
+{
+	struct sbi_dbtr_trigger *trig;
+	u32 i;
+
+	for (i = 0; i < hs->total_trigs; i++) {
+		trig = &hs->triggers[i];
+		dbtr_trigger_clear(trig);
+		sbi_trigger_init(trig, trig->type_mask, trig->index);
+	}
+}
+
 int sbi_dbtr_init(struct sbi_scratch *scratch, bool coldboot)
 {
 	struct sbi_trap_info trap = {0};
@@ -259,8 +286,11 @@ int sbi_dbtr_init(struct sbi_scratch *scratch, bool coldboot)
 	sbi_dbtr_disable_shmem(hart_state);
 
 	/* Skip probing triggers if already probed */
-	if (hart_state->probed)
+	if (hart_state->probed) {
+		/* Warm start: do not keep triggers of the previous instance */
+		dbtr_hart_triggers_reset(hart_state);
 		goto _probed;
+	}
 
 	for (i = 0; i < RV_MAX_TRIGGERS; i++) {
 		csr_write_allowed(CSR_TSELECT, &trap, i);
@@ -572,17 +602,6 @@ static void dbtr_trigger_disable(struct sbi_dbtr_trigger *trig)
 
 	csr_write(CSR_TSELECT, trig->index);
 	csr_write(CSR_TDATA1, trig->tdata1);
-}
-
-static void dbtr_trigger_clear(struct sbi_dbtr_trigger *trig)
-{
-	if (!trig || !(trig->state & RV_DBTR_BIT_MASK(TS, MAPPED)))
-		return;
-
-	csr_write(CSR_TSELECT, trig->index);
-	csr_write(CSR_TDATA1, 0x0);
-	tdata_write_safe(CSR_TDATA2, 0x0);
-	tdata_write_safe(CSR_TDATA3, 0x0);
 }
 
 static int dbtr_trigger_supported(unsigned long type)
