@@ -35,8 +35,6 @@ SECTIONS
 
 	/* End of the code sections */
 
-	. = ALIGN(0x1000); /* Ensure next section is page aligned */
-
 	/* Beginning of the read-only data sections */
 
 	.rodata :
@@ -71,8 +69,6 @@ SECTIONS
 
 		PROVIDE(_data_end = .);
 	}
-
-	. = ALIGN(0x1000); /* Ensure next section is page aligned */
 
 	.bss :
 	{

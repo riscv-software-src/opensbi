@@ -27,8 +27,6 @@
 
 	/* End of the code sections */
 
-	. = ALIGN(0x1000); /* Ensure next section is page aligned */
-
 	/* Beginning of the read-only data sections */
 
 	PROVIDE(_rodata_start = .);
@@ -38,8 +36,6 @@
 		*(.rodata .rodata.*)
 		. = ALIGN(8);
 	}
-
-	. = ALIGN(0x1000); /* Ensure next section is page aligned */
 
 	.rela.dyn : {
 		PROVIDE(__rela_dyn_start = .);
@@ -80,8 +76,6 @@
 	{
 		*(.htif)
 	}
-
-	. = ALIGN(0x1000); /* Ensure next section is page aligned */
 
 	.bss :
 	{
