@@ -82,6 +82,11 @@
 		PROVIDE(_data_end = .);
 	}
 
+	.htif :
+	{
+		*(.htif)
+	}
+
 	. = ALIGN(0x1000); /* Ensure next section is page aligned */
 
 	.bss :
