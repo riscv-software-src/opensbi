@@ -79,9 +79,16 @@ static void nputs_all(const char *str, unsigned long len)
 		p += nputs(&str[p], len - p);
 }
 
-void sbi_putc(char ch)
+static void putc_unlocked(char ch)
 {
 	nputs_all(&ch, 1);
+}
+
+void sbi_putc(char ch)
+{
+	spin_lock(&console_out_lock);
+	putc_unlocked(ch);
+	spin_unlock(&console_out_lock);
 }
 
 void sbi_puts(const char *str)
@@ -147,7 +154,7 @@ typedef __builtin_va_list va_list;
 static void printc(char **out, u32 *out_len, char ch, int flags)
 {
 	if (!out) {
-		sbi_putc(ch);
+		putc_unlocked(ch);
 		return;
 	}
 
@@ -501,6 +508,6 @@ void sbi_console_set_device(const struct sbi_console_device *dev)
 
 	if (flush_early_fifo) {
 		while (!sbi_fifo_dequeue(&console_early_fifo, &ch))
-			sbi_putc(ch);
+			putc_unlocked(ch);
 	}
 }
