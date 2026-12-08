@@ -285,6 +285,13 @@ int sbi_heap_init(struct sbi_scratch *scratch)
 
 int sbi_heap_alloc_new(struct sbi_heap_control **hpctrl)
 {
-	*hpctrl = sbi_calloc(1, sizeof(struct sbi_heap_control));
-	return 0;
+	struct sbi_heap_control *heap;
+
+	heap = sbi_zalloc(sizeof(*heap));
+	if (!heap)
+		return SBI_ENOMEM;
+
+	*hpctrl = heap;
+
+	return SBI_OK;
 }
