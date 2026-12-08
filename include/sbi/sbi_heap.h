@@ -76,10 +76,12 @@ static inline void sbi_free(void *ptr)
 /** Get size and usage information for a given heap area */
 void sbi_heap_get_info(struct sbi_heap_control *hpctrl, struct sbi_heap_info *info);
 
+/** Add memory to a heap area */
+int sbi_heap_grow(struct sbi_heap_control *hpctrl, unsigned long base, unsigned long size);
+
 /** Initialize heap area */
 int sbi_heap_init(struct sbi_scratch *scratch);
-int sbi_heap_init_new(struct sbi_heap_control *hpctrl, unsigned long base,
-		       unsigned long size);
+
 int sbi_heap_alloc_new(struct sbi_heap_control **hpctrl);
 
 #endif

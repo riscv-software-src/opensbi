@@ -40,7 +40,6 @@ struct sbi_heap_control {
 	struct sbi_dlist free_node_list GUARDED_BY(&lock);
 	struct sbi_dlist free_space_list GUARDED_BY(&lock);
 	struct sbi_dlist used_space_list GUARDED_BY(&lock);
-	struct heap_node init_free_space_node GUARDED_BY(&lock);
 };
 
 struct sbi_heap_control global_hpctrl;
@@ -241,33 +240,47 @@ void sbi_heap_get_info(struct sbi_heap_control *hpctrl, struct sbi_heap_info *in
 	spin_unlock(&hpctrl->lock);
 }
 
-int sbi_heap_init_new(struct sbi_heap_control *hpctrl, unsigned long base,
-		      unsigned long size) NO_THREAD_SAFETY_ANALYSIS
+int sbi_heap_grow(struct sbi_heap_control *hpctrl, unsigned long base, unsigned long size)
+	MUST_NOT_HOLD(&hpctrl->lock)
 {
 	unsigned long end, unaligned_size = size;
 	struct heap_node *n;
 
-	end = (base + size) & -HEAP_ALLOC_ALIGN;
+	/* Allocate a batch of nodes up front to bootstrap the lists */
+	end = (base + size - HEAP_NODE_BATCH_TOTAL_SIZE) & -HEAP_ALLOC_ALIGN;
 	base = BIT_ALIGN(base, HEAP_ALLOC_ALIGN);
 	size = end - base;
-	if (base > end || size <= HEAP_NODE_BATCH_TOTAL_SIZE)
+	if (base > end)
 		return SBI_EINVAL;
 
-	/* Initialize heap control */
+	/* Use the first node from the batch for the added free space */
+	n = (struct heap_node *)end;
+	n->addr = base;
+	n->size = size;
+
+	spin_lock(&hpctrl->lock);
+
+	sbi_list_add_tail(&n->head, &hpctrl->free_space_list);
+
+	/* ...and record the remainder of the batch as free nodes */
+	for (size_t i = 1; i < HEAP_NODE_BATCH_SIZE; i++)
+		sbi_list_add_tail(&n[i].head, &hpctrl->free_node_list);
+
+	hpctrl->size += unaligned_size;
+	hpctrl->resv += unaligned_size - size;
+
+	spin_unlock(&hpctrl->lock);
+
+	return SBI_OK;
+}
+
+static void sbi_heap_init_new(struct sbi_heap_control *hpctrl)
+	NO_THREAD_SAFETY_ANALYSIS
+{
 	SPIN_LOCK_INIT(hpctrl->lock);
-	hpctrl->size = unaligned_size;
-	hpctrl->resv = unaligned_size - size;
 	SBI_INIT_LIST_HEAD(&hpctrl->free_node_list);
 	SBI_INIT_LIST_HEAD(&hpctrl->free_space_list);
 	SBI_INIT_LIST_HEAD(&hpctrl->used_space_list);
-
-	/* Prepare free space list */
-	n = &hpctrl->init_free_space_node;
-	n->addr = base;
-	n->size = size;
-	sbi_list_add_tail(&n->head, &hpctrl->free_space_list);
-
-	return 0;
 }
 
 int sbi_heap_init(struct sbi_scratch *scratch)
@@ -278,9 +291,11 @@ int sbi_heap_init(struct sbi_scratch *scratch)
 	    (scratch->fw_size < (scratch->fw_heap_offset + scratch->fw_heap_size)))
 		return SBI_EINVAL;
 
-	return sbi_heap_init_new(&global_hpctrl,
-				  scratch->fw_start + scratch->fw_heap_offset,
-				  scratch->fw_heap_size);
+	sbi_heap_init_new(&global_hpctrl);
+
+	return sbi_heap_grow(&global_hpctrl,
+			     scratch->fw_start + scratch->fw_heap_offset,
+			     scratch->fw_heap_size);
 }
 
 int sbi_heap_alloc_new(struct sbi_heap_control **hpctrl)
@@ -290,6 +305,8 @@ int sbi_heap_alloc_new(struct sbi_heap_control **hpctrl)
 	heap = sbi_zalloc(sizeof(*heap));
 	if (!heap)
 		return SBI_ENOMEM;
+
+	sbi_heap_init_new(heap);
 
 	*hpctrl = heap;
 
