@@ -10,7 +10,6 @@
 #include <libfdt.h>
 #include <platform_override.h>
 #include <sbi/riscv_asm.h>
-#include <sbi/sbi_bitops.h>
 #include <sbi/sbi_hartmask.h>
 #include <sbi/sbi_heap.h>
 #include <sbi/sbi_platform.h>
@@ -43,7 +42,7 @@ static u32 fw_platform_calculate_heap_size(u32 hart_count)
 	/* For TLB fifo */
 	heap_size += SBI_TLB_INFO_SIZE * (hart_count) * (hart_count);
 
-	return BIT_ALIGN(heap_size, HEAP_BASE_ALIGN);
+	return heap_size;
 }
 
 static u32 fw_platform_get_heap_size(const void *fdt, u32 hart_count)
@@ -62,7 +61,7 @@ static u32 fw_platform_get_heap_size(const void *fdt, u32 hart_count)
 
 	val = (fdt32_t *)fdt_getprop(fdt, config_offset, "heap-size", &len);
 	if (len > 0 && val)
-		return BIT_ALIGN(fdt32_to_cpu(*val), HEAP_BASE_ALIGN);
+		return fdt32_to_cpu(*val);
 
 default_config:
 	return fw_platform_calculate_heap_size(hart_count);

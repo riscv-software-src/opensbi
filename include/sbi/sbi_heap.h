@@ -26,9 +26,6 @@ struct sbi_heap_info {
 /* Global heap control structure */
 extern struct sbi_heap_control global_hpctrl;
 
-/* Alignment of heap base address and size */
-#define HEAP_BASE_ALIGN			1024
-
 struct sbi_scratch;
 
 /** Allocate from heap area */

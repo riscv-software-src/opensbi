@@ -8,6 +8,7 @@
  */
 
 #include <sbi/riscv_locks.h>
+#include <sbi/sbi_bitops.h>
 #include <sbi/sbi_error.h>
 #include <sbi/sbi_heap.h>
 #include <sbi/sbi_list.h>
@@ -20,11 +21,17 @@
 /* Number of heap nodes to allocate at once */
 #define HEAP_NODE_BATCH_SIZE		8
 
+/* Size in bytes of a batch of heap nodes */
+#define HEAP_NODE_BATCH_TOTAL_SIZE	(HEAP_NODE_BATCH_SIZE * sizeof(struct heap_node))
+
 struct heap_node {
 	struct sbi_dlist head;
 	unsigned long addr;
 	unsigned long size;
 };
+
+_Static_assert(HEAP_NODE_BATCH_TOTAL_SIZE % HEAP_ALLOC_ALIGN == 0,
+		"Allocating nodes must maintain heap alignment");
 
 struct sbi_heap_control {
 	spinlock_t lock;
@@ -41,7 +48,6 @@ struct sbi_heap_control global_hpctrl;
 
 static bool alloc_nodes(struct sbi_heap_control *hpctrl) MUST_HOLD(&hpctrl->lock)
 {
-	size_t size = HEAP_NODE_BATCH_SIZE * sizeof(struct heap_node);
 	struct heap_node *n, *new = NULL;
 
 	/* alloc_with_align() requires at most two free nodes */
@@ -49,8 +55,8 @@ static bool alloc_nodes(struct sbi_heap_control *hpctrl) MUST_HOLD(&hpctrl->lock
 		return true;
 
 	sbi_list_for_each_entry_reverse(n, &hpctrl->free_space_list, head) {
-		if (n->size >= size) {
-			n->size -= size;
+		if (n->size >= HEAP_NODE_BATCH_TOTAL_SIZE) {
+			n->size -= HEAP_NODE_BATCH_TOTAL_SIZE;
 			if (!n->size) {
 				sbi_list_del(&n->head);
 				sbi_list_add_tail(&n->head, &hpctrl->free_node_list);
@@ -64,7 +70,7 @@ static bool alloc_nodes(struct sbi_heap_control *hpctrl) MUST_HOLD(&hpctrl->lock
 
 	for (size_t i = 0; i < HEAP_NODE_BATCH_SIZE; i++)
 		sbi_list_add_tail(&new[i].head, &hpctrl->free_node_list);
-	hpctrl->resv += size;
+	hpctrl->resv += HEAP_NODE_BATCH_TOTAL_SIZE;
 
 	return true;
 }
@@ -239,13 +245,20 @@ void sbi_heap_get_info(struct sbi_heap_control *hpctrl, struct sbi_heap_info *in
 int sbi_heap_init_new(struct sbi_heap_control *hpctrl, unsigned long base,
 		      unsigned long size) NO_THREAD_SAFETY_ANALYSIS
 {
+	unsigned long end, unaligned_size = size;
 	struct heap_node *n;
+
+	end = (base + size) & -HEAP_ALLOC_ALIGN;
+	base = BIT_ALIGN(base, HEAP_ALLOC_ALIGN);
+	size = end - base;
+	if (base > end || size <= HEAP_NODE_BATCH_TOTAL_SIZE)
+		return SBI_EINVAL;
 
 	/* Initialize heap control */
 	SPIN_LOCK_INIT(hpctrl->lock);
 	hpctrl->base = base;
-	hpctrl->size = size;
-	hpctrl->resv = 0;
+	hpctrl->size = unaligned_size;
+	hpctrl->resv = unaligned_size - size;
 	SBI_INIT_LIST_HEAD(&hpctrl->free_node_list);
 	SBI_INIT_LIST_HEAD(&hpctrl->free_space_list);
 	SBI_INIT_LIST_HEAD(&hpctrl->used_space_list);
@@ -263,10 +276,8 @@ int sbi_heap_init(struct sbi_scratch *scratch)
 {
 	/* Sanity checks on heap offset and size */
 	if (!scratch->fw_heap_size ||
-	    (scratch->fw_heap_size & (HEAP_BASE_ALIGN - 1)) ||
 	    (scratch->fw_heap_offset < scratch->fw_rw_offset) ||
-	    (scratch->fw_size < (scratch->fw_heap_offset + scratch->fw_heap_size)) ||
-	    (scratch->fw_heap_offset & (HEAP_BASE_ALIGN - 1)))
+	    (scratch->fw_size < (scratch->fw_heap_offset + scratch->fw_heap_size)))
 		return SBI_EINVAL;
 
 	return sbi_heap_init_new(&global_hpctrl,
