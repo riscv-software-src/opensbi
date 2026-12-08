@@ -35,7 +35,6 @@ _Static_assert(HEAP_NODE_BATCH_TOTAL_SIZE % HEAP_ALLOC_ALIGN == 0,
 
 struct sbi_heap_control {
 	spinlock_t lock;
-	unsigned long base GUARDED_BY(&lock);
 	unsigned long size GUARDED_BY(&lock);
 	unsigned long resv GUARDED_BY(&lock);
 	struct sbi_dlist free_node_list GUARDED_BY(&lock);
@@ -256,7 +255,6 @@ int sbi_heap_init_new(struct sbi_heap_control *hpctrl, unsigned long base,
 
 	/* Initialize heap control */
 	SPIN_LOCK_INIT(hpctrl->lock);
-	hpctrl->base = base;
 	hpctrl->size = unaligned_size;
 	hpctrl->resv = unaligned_size - size;
 	SBI_INIT_LIST_HEAD(&hpctrl->free_node_list);
