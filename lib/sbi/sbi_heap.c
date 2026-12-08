@@ -217,29 +217,23 @@ void sbi_free_from(struct sbi_heap_control *hpctrl, void *ptr)
 	spin_unlock(&hpctrl->lock);
 }
 
-unsigned long sbi_heap_free_space_from(struct sbi_heap_control *hpctrl)
+void sbi_heap_get_info(struct sbi_heap_control *hpctrl, struct sbi_heap_info *info)
+	MUST_NOT_HOLD(&hpctrl->lock)
 {
+	unsigned long free = 0;
 	struct heap_node *n;
-	unsigned long ret = 0;
 
 	spin_lock(&hpctrl->lock);
+
 	sbi_list_for_each_entry(n, &hpctrl->free_space_list, head)
-		ret += n->size;
+		free += n->size;
+
+	info->size = hpctrl->size;
+	info->resv = hpctrl->resv;
+	info->used = hpctrl->size - hpctrl->resv - free;
+	info->free = free;
+
 	spin_unlock(&hpctrl->lock);
-
-	return ret;
-}
-
-unsigned long sbi_heap_used_space_from(struct sbi_heap_control *hpctrl)
-	NO_THREAD_SAFETY_ANALYSIS
-{
-	return hpctrl->size - hpctrl->resv - sbi_heap_free_space();
-}
-
-unsigned long sbi_heap_reserved_space_from(struct sbi_heap_control *hpctrl)
-	NO_THREAD_SAFETY_ANALYSIS
-{
-	return hpctrl->resv;
 }
 
 int sbi_heap_init_new(struct sbi_heap_control *hpctrl, unsigned long base,
