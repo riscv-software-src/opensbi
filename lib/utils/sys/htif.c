@@ -53,8 +53,8 @@ volatile uint64_t tohost
 volatile uint64_t fromhost
 	__attribute__((section(".htif"))) GUARDED_BY(&htif_lock);
 
-static uint64_t *htif_fromhost PT_GUARDED_BY(&htif_lock) = NULL;
-static uint64_t *htif_tohost PT_GUARDED_BY(&htif_lock)	 = NULL;
+static volatile uint64_t *htif_fromhost PT_GUARDED_BY(&htif_lock) = NULL;
+static volatile uint64_t *htif_tohost PT_GUARDED_BY(&htif_lock)	  = NULL;
 static bool htif_custom = false;
 
 static int htif_console_buf GUARDED_BY(&htif_lock);
