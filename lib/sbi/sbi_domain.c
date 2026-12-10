@@ -850,12 +850,12 @@ static int add_memregion(struct sbi_domain *dom, const struct sbi_domain_memregi
 		return SBI_EINVAL;
 
 	/* Check whether compatible region exists for the new one */
-	sbi_domain_for_each_memregion(&root, nreg) {
+	sbi_domain_for_each_memregion(dom, nreg) {
 		if (is_region_compatible(reg, nreg))
 			return 0;
 	}
 
-	/* Append the memregion to root memregions */
+	/* Append the memregion to domain memregions */
 	nreg = &dom->regions[memregs_count];
 	sbi_memcpy(nreg, reg, sizeof(*reg));
 	memregs_count++;
