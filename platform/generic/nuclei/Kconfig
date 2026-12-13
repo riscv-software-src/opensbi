@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: BSD-2-Clause
+
+config NUCLEI_PMA
+	bool "Nuclei PMA support"
+	default n
+	help
+	  Nuclei processors provide Memory Attribute Tag Registers (MATTRI)
+	  to configure physical memory attributes (such as non-cacheable
+	  regions for coherent DMA) in M-mode.
