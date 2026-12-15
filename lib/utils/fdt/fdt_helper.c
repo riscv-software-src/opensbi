@@ -629,7 +629,7 @@ static int fdt_aplic_find_imsic_node(const void *fdt, int nodeoff,
 			return noff;
 
 		rc = fdt_aplic_find_imsic_node(fdt, noff, imsic, mmode);
-		if (!rc)
+		if (!rc || rc == SBI_EINVAL)
 			break;
 	}
 
@@ -685,6 +685,8 @@ int fdt_parse_aplic_node(const void *fdt, int nodeoff, struct aplic_data *aplic)
 			return SBI_EINVAL;
 		aplic->msicfg_mmode.hhxs -= 24;
 		aplic->msicfg_mmode.base_addr = imsic.regs[0].addr;
+	} else if (rc == SBI_EINVAL) {
+		return rc;
 	}
 
 	rc = fdt_aplic_find_imsic_node(fdt, nodeoff, &imsic, false);
@@ -698,6 +700,8 @@ int fdt_parse_aplic_node(const void *fdt, int nodeoff, struct aplic_data *aplic)
 			return SBI_EINVAL;
 		aplic->msicfg_smode.hhxs -= 24;
 		aplic->msicfg_smode.base_addr = imsic.regs[0].addr;
+	} else if (rc == SBI_EINVAL) {
+		return rc;
 	}
 
 	for (d = 0; d < APLIC_MAX_DELEGATE; d++) {
