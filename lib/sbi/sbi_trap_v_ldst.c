@@ -185,8 +185,9 @@ int sbi_misaligned_v_ld_emulator(ulong insn, struct sbi_trap_context *tcntx)
 	ulong nf = GET_NF(insn);
 	ulong vemul = GET_VEMUL(vlmul, view, vsew);
 	ulong emul = GET_EMUL(vemul);
+	bool is_fault_firstload = IS_FAULT_ONLY_FIRST_LOAD(insn);
 
-	if (IS_UNIT_STRIDE_LOAD(insn) || IS_FAULT_ONLY_FIRST_LOAD(insn)) {
+	if (IS_UNIT_STRIDE_LOAD(insn) || is_fault_firstload) {
 		stride = nf * len;
 	} else if (IS_WHOLE_REG_LOAD(insn)) {
 		vl = (nf * vlenb) >> view;
@@ -241,7 +242,7 @@ int sbi_misaligned_v_ld_emulator(ulong insn, struct sbi_trap_context *tcntx)
 			if (!uptrap.cause)
 				continue;
 
-			if (IS_FAULT_ONLY_FIRST_LOAD(insn) && vstart != 0) {
+			if (is_fault_firstload && vstart != 0) {
 				vl = vstart;
 				goto done;
 			}
