@@ -9,6 +9,7 @@
 
 #include <sbi_utils/mpxy/fdt_mpxy.h>
 #include <sbi_utils/mpxy/fdt_mpxy_bridge.h>
+#include <sbi_utils/mpxy/mpxy_rpmi_bridge_src.h>
 #include <sbi_utils/mpxy/fdt_mpxy_rpmi.h>
 #include <sbi_utils/mailbox/rpmi_mailbox.h>
 
@@ -185,23 +186,13 @@ static const struct mpxy_bridge_source_ops mm_ops = {
     .complete  = mpxy_rpmi_mm_complete,
 };
 
-static const struct fdt_match mm_match[] = {
-	{
-		.compatible = "opensbi,rpmi-mpxy-reqfwd-mm",
-	},
-	{ }
-};
-
-static int mpxy_rpmi_mm_probe(const void *fdt, int nodeoff,
-		   const struct fdt_match *match)
+static int mpxy_rpmi_mm_probe(const void *fdt, int nodeoff)
 {
-	(void)match;
-
 	return mpxy_bridge_register_source(fdt, nodeoff, &mm_ops, mm_srvcdata,
 					array_size(mm_srvcdata), RPMI_SRVGRP_MANAGEMENT_MODE);
 }
 
-const struct mpxy_bridge_source_driver fdt_mpxy_rpmi_bridge_mm = {
-	.match_table = mm_match,
+const struct sbi_rpmi_bridge_src fdt_mpxy_rpmi_bridge_mm = {
+	.compatible = "opensbi,rpmi-mpxy-reqfwd-mm",
 	.probe = mpxy_rpmi_mm_probe,
 };
