@@ -29,7 +29,7 @@
 #define SBI_MPXY_BRIDGE_PROP_CHAN "riscv,sbi-mpxy-channel-id"
 
 extern struct sbi_rpmi_bridge_src *const fdt_mpxy_rpmi_bridge_sources[];
-static uint16_t token = 0;
+static unsigned long token = 0;
 
 struct mpxy_bridge_hart_slot {
 	int                        active_source;
@@ -364,7 +364,7 @@ static int bridge_send_message_with_response(struct sbi_mpxy_channel *channel,
 					src->header.datalen =
 						cpu_to_le16(sizeof(src->header)) +
 						msg_len;
-					src->header.token = cpu_to_le16(++token);
+					src->header.token = cpu_to_le16((uint16_t)atomic_raw_add_return(&token, 1));
 
 					bridge_src_ctx_set(src, msgbuf, msg_len,
 							   respbuf, resp_bufsize,
