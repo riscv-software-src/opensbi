@@ -32,7 +32,7 @@ extern struct sbi_rpmi_bridge_src *const fdt_mpxy_rpmi_bridge_sources[];
 static unsigned long token = 0;
 
 struct mpxy_bridge_hart_slot {
-	int                        active_source;
+	int active_source;
 	struct mpxy_bridge_src_ctx *src_ctx;
 	struct mpxy_bridge_dst_ctx  dst_resp;
 };
@@ -45,7 +45,6 @@ struct mpxy_bridge_slot_store {
 struct bridge_rpmi_endpoint {
 	struct mpxy_rpmi_data rpmi_data;
 	struct mpxy_bridge *bridge;
-	struct sbi_domain *domain;
 	struct sbi_mpxy_channel *channel;
 };
 
@@ -467,14 +466,10 @@ static int bridge_rpmi_setup_group(void **context,
 	struct bridge_rpmi_endpoint *ep;
 	int ret = SBI_OK;
 
-	(void)chan;
-
 	if (!context || !dom || !data)
 		return SBI_EINVAL;
 
 	ep = container_of(data, struct bridge_rpmi_endpoint, rpmi_data);
-
-	ep->domain = dom;
 	*context = ep;
 	return ret;
 }
@@ -530,7 +525,6 @@ static int bridge_register_destination(struct mpxy_bridge *br,
 	ep             = &br->dst.ep.rpmi_endpoint;
 	ep->rpmi_data  = bridge_dst_rpmi_data_template;
 	ep->bridge     = br;
-	ep->domain     = dom;
 
 	bridge_init_internal_channel(&br->dst.ep.ch, dom,
 				     br->dst.ep.channel_id);

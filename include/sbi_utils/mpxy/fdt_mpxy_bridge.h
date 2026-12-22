@@ -28,7 +28,7 @@ struct mpxy_bridge_dst_ctx {
 };
 
 struct mpxy_bridge_src_ctx {
-	struct rpmi_message_header header;;
+	struct rpmi_message_header header;
 	bool occupied;
 	bool retrieved;
 	bool completed;
