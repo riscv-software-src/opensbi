@@ -87,7 +87,7 @@ The bridge node has the following properties:
   RPMI request-forwarding bridge, use
   `"opensbi,rpmi-mpxy-reqfwd-bridge"`.
 - `riscv,domain` (required) — phandle of the destination domain.
-- `opensbi,destination-channel-id` (required) — MPXY channel ID used by the
+- `riscv,sbi-mpxy-channel-id` (required) — MPXY channel ID used by the
   destination.
 
 ### Source node
@@ -96,7 +96,7 @@ Each source is a child of the bridge node and has the following properties:
 
 - `compatible` (required) — identifies the source protocol or service.
 - `riscv,domain` (required) — phandle of the source domain.
-- `opensbi,source-channel-id` (required) — MPXY channel ID used by the source.
+- `riscv,sbi-mpxy-channel-id` (required) — MPXY channel ID used by the source.
 
 A bridge may contain multiple source nodes. Each source has its own
 compatible string, domain, and channel ID. Source and destination domains
@@ -108,17 +108,17 @@ configured for a bridge must have identical possible-hart sets.
 bridge0: untrusted-to-trusted-bridge {
     compatible = "opensbi,rpmi-mpxy-reqfwd-bridge";
     riscv,domain = <&tdomain>;
-    opensbi,destination-channel-id = <0x2>;
+    riscv,sbi-mpxy-channel-id = <0x2>;
 
     source0 {
         compatible = "opensbi,rpmi-mpxy-reqfwd-mm";
         riscv,domain = <&udomain>;
-        opensbi,source-channel-id = <0x1>;
+        riscv,sbi-mpxy-channel-id = <0x1>;
     };
 
     source1 {
         compatible = "opensbi,rpmi-mpxy-reqfwd-tee";
         riscv,domain = <&udomain>;
-        opensbi,source-channel-id = <0x3>;
+        riscv,sbi-mpxy-channel-id = <0x3>;
     };
 };
