@@ -38,6 +38,7 @@ unsigned int atomic_raw_xchg_uint(volatile unsigned int *ptr,
 
 unsigned long atomic_raw_xchg_ulong(volatile unsigned long *ptr,
 				    unsigned long newval);
+
 /**
  * Set a bit in an atomic variable and return the value of bit before modify.
  * @nr : Bit to set.
@@ -66,5 +67,13 @@ int atomic_raw_set_bit(int nr, volatile unsigned long *addr);
  * @addr: Address to modify
  */
 int atomic_raw_clear_bit(int nr, volatile unsigned long *addr);
+
+/**
+ * Atomically add to a unsigned long value and return the new value.
+ * @ptr: address of the value to modify
+ * @inc: value to add
+ */
+unsigned long atomic_raw_add_return(volatile unsigned long *ptr,
+				    unsigned long inc);
 
 #endif

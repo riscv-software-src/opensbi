@@ -180,6 +180,12 @@ int atomic_raw_clear_bit(int nr, volatile unsigned long *addr)
 	return res & mask ? 1 : 0;
 }
 
+unsigned long atomic_raw_add_return(volatile unsigned long *ptr,
+				    unsigned long inc)
+{
+	return __atomic_add_fetch(ptr, inc, __ATOMIC_RELAXED);
+}
+
 int atomic_set_bit(int nr, atomic_t *atom)
 {
 	return atomic_raw_set_bit(nr, (unsigned long *)&atom->counter);
