@@ -401,7 +401,7 @@ static int bridge_rpmi_get_attribute_group(void *context,
 
 	switch (attr_id) {
 		case RPMI_CHANNEL_ATTR_PROTOCOL_VERSION:
-			*((u32 *)out_value) = 1;
+			*((u32 *)out_value) = RPMI_VERSION(1, 0);
 			break;
 		case RPMI_CHANNEL_ATTR_MAX_DATA_LEN:
 			*((u32 *)out_value) = SBI_MPXY_BRIDGE_DEFAULT_MSG_DATA_MAXLEN;
@@ -414,6 +414,9 @@ static int bridge_rpmi_get_attribute_group(void *context,
 			break;
 		case RPMI_CHANNEL_ATTR_SERVICEGROUP_ID:
 			*((u32 *)out_value) = ep->rpmi_data.servicegrp_id;
+			break;
+		case RPMI_CHANNEL_ATTR_SERVICEGROUP_VERSION:
+			*((u32 *)out_value) = RPMI_VERSION(1, 0);
 			break;
 		default:
 			*((u32 *)out_value) = 0;
