@@ -1249,10 +1249,12 @@ static void pmu_sse_enable(uint32_t event_id)
 
 static void pmu_sse_disable(uint32_t event_id)
 {
-	unsigned long irq_mask = sbi_pmu_irq_mask();
-
-	csr_clear(CSR_MIE, irq_mask);
-	csr_clear(CSR_MIP, irq_mask);
+	/*
+	 * Clearing PMU interrupt in mip CSR may clear a racing overflow interrupt
+	 * which still needs to be delivered on enable hence only mask the PMU
+	 * overflow interrupt in mie CSR.
+	 */
+	csr_clear(CSR_MIE, sbi_pmu_irq_mask());
 }
 
 static void pmu_sse_complete(uint32_t event_id)
