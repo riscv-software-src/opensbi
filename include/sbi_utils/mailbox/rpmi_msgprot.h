@@ -84,8 +84,8 @@
 #define RPMI_QUEUE_HEADER_SLOTS		2
 
 /** Default timeout values */
-#define RPMI_DEF_TX_TIMEOUT			20
-#define RPMI_DEF_RX_TIMEOUT			20
+#define RPMI_DEF_TX_TIMEOUT			CONFIG_RPMI_MAILBOX_TIMEOUT_MS
+#define RPMI_DEF_RX_TIMEOUT			CONFIG_RPMI_MAILBOX_TIMEOUT_MS
 
 /** RPMI Notification event header constructor */
 #define RPMI_NOTIF_EVENT_HDR(eid, dlen)		((u32)(eid) << 16) | \
