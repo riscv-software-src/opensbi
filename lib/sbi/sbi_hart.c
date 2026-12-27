@@ -814,8 +814,6 @@ sbi_hart_switch_mode(unsigned long arg0, unsigned long arg1,
 	unsigned long tvec;
 
 	switch (next_mode) {
-	case PRV_M:
-		break;
 	case PRV_S:
 		if (!misa_extension('S'))
 			sbi_hart_hang();
