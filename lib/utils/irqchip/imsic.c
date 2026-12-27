@@ -284,7 +284,7 @@ static int imsic_warm_irqchip_init(struct sbi_irqchip_device *dev)
 		!hart_imsic->targets_mmode)
 		return SBI_EINVAL;
 
-	/* enable interrutps based on the irq state */
+	/* enable interrupts based on the irq state */
 	for (i = 1; i < imsic->num_ids; i++) {
 		if (sbi_irqchip_is_hwirq_enabled(&imsic->irqchip, i) == true)
 			imsic_local_eix_update(i, true, true);
@@ -344,7 +344,7 @@ int imsic_data_check(struct imsic_data *imsic)
 	if (!imsic->regs[0].size)
 		return SBI_EINVAL;
 
-	/* Match patter of each regset */
+	/* Match pattern of each regset */
 	fixed_mask = ~(group_mask | hart_mask | guest_mask |
 		       (IMSIC_MMIO_PAGE_SZ - 1));
 	base_addr = imsic->regs[0].addr & fixed_mask;

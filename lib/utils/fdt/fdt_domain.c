@@ -379,7 +379,7 @@ static int __fdt_parse_domain(const void *fdt, int domain_offset, void *opaque)
 		    sizeof(dom->name));
 	dom->name[sizeof(dom->name) - 1] = '\0';
 
-	/* Read initalization order */
+	/* Read initialization order */
 	val = fdt_getprop(fdt, domain_offset, "init-order", &len);
 	len = len / sizeof(u32);
 	if (val && len)

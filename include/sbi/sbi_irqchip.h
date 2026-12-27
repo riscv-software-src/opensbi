@@ -45,7 +45,7 @@ struct sbi_irqchip_device {
 	/** Number of hardware IRQs of this irqchip */
 	u32 num_hwirq;
 
-	/** Set of harts targetted by this irqchip */
+	/** Set of harts targeted by this irqchip */
 	struct sbi_hartmask target_harts;
 
 	/** Initialize per-hart state for the current hart */

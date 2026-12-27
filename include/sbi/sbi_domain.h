@@ -139,7 +139,7 @@ struct sbi_domain_memregion {
 				 SBI_DOMAIN_MEMREGION_SU_WRITABLE | \
 				 SBI_DOMAIN_MEMREGION_SU_EXECUTABLE)
 
-/* Unrestricted M-mode accesses but enfoced on SU-mode */
+/* Unrestricted M-mode accesses but enforced on SU-mode */
 #define SBI_DOMAIN_MEMREGION_READABLE		\
 				(SBI_DOMAIN_MEMREGION_SU_READABLE | \
 				 SBI_DOMAIN_MEMREGION_M_RWX)

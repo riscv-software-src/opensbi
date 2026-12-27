@@ -298,7 +298,7 @@ static int __smq_tx(struct smq_queue_ctx *qctx, struct rpmi_mb_regs *mb_regs,
 			xfer->tx_len - (sizeof(u32) * args->tx_endian_words));
 	}
 
-	/* Make sure queue chanages are visible to PuC before updating tail */
+	/* Make sure queue changes are visible to PuC before updating tail */
 	smp_wmb();
 
 	/* Update the tail/write index */
@@ -557,7 +557,7 @@ static struct mbox_chan *rpmi_shmem_mbox_request_chan(
 		chan_args[0] <= RPMI_SRVGRP_RESERVE_END)
 		return NULL;
 
-	/* Base serivce group is always present so probe other groups */
+	/* Base service group is always present so probe other groups */
 	if (chan_args[0] != RPMI_SRVGRP_BASE) {
 		/* Probe service group */
 		ret = smq_base_get_two_u32(mctl,

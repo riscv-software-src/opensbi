@@ -370,7 +370,7 @@ _scratch_init:
 	blt	t1, s7, _scratch_init
 
 	/*
-	 * Relocate Flatened Device Tree (FDT)
+	 * Relocate Flattened Device Tree (FDT)
 	 * source FDT address = previous arg1
 	 * destination FDT address = next arg1
 	 *
@@ -707,7 +707,7 @@ memcmp:
 .endm
 
 .macro	TRAP_SAVE_GENERAL_REGS_EXCEPT_SP_T0
-	/* Save all general regisers except SP and T0 */
+	/* Save all general registers except SP and T0 */
 	REG_S	zero, SBI_TRAP_REGS_OFFSET(zero)(sp)
 	REG_S	ra, SBI_TRAP_REGS_OFFSET(ra)(sp)
 	REG_S	gp, SBI_TRAP_REGS_OFFSET(gp)(sp)
@@ -800,7 +800,7 @@ memcmp:
 .endm
 
 .macro	TRAP_RESTORE_GENERAL_REGS_EXCEPT_A0_T0
-	/* Restore all general regisers except A0 and T0 */
+	/* Restore all general registers except A0 and T0 */
 	REG_L	ra, SBI_TRAP_REGS_OFFSET(ra)(a0)
 	REG_L	sp, SBI_TRAP_REGS_OFFSET(sp)(a0)
 	REG_L	gp, SBI_TRAP_REGS_OFFSET(gp)(a0)

@@ -283,7 +283,7 @@ static int bridge_dst_send_message_with_response(
 			if (source_index < 0) {
 					source_index = bridge_find_completed_source(br, slot);
 					if (source_index >= 0) {
-						/* it is time to send reponse back to the source domain. */
+						/* it is time to send response back to the source domain. */
 						source = &br->sources[source_index];
 						src = &slot->src_ctx[source_index];
 						slot->active_source = -1;

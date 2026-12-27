@@ -215,8 +215,8 @@ static void mpxy_std_attrs_init(struct sbi_mpxy_channel *channel)
 	if (channel->get_notification_events) {
 		capability = CAP_ENABLE(capability, CAP_GET_NOTIFICATIONS_MASK);
 		/**
-		 * Check if MSI or SSE available for notification interrrupt.
-		 * Priority given to MSI if both MSI and SSE are avaialble.
+		 * Check if MSI or SSE available for notification interrupt.
+		 * Priority given to MSI if both MSI and SSE are available.
 		 */
 		if (ms->msi_avail)
 			capability = CAP_ENABLE(capability, CAP_MSI_MASK);
@@ -523,7 +523,7 @@ int sbi_mpxy_read_attrs(u32 channel_id, u32 base_attr_id, u32 attr_count)
 		 * read attribute callback, return bad range error instead
 		 * of not supported to let client distinguish it from channel
 		 * id not supported.
-		 * Check the complate range supported for message protocol
+		 * Check the complete range supported for message protocol
 		 * attributes. Actual supported attributes will be checked
 		 * by the message protocol driver.
 		 */

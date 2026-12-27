@@ -88,7 +88,7 @@ struct sbi_timer_device {
 
 struct sbi_scratch;
 
-/** Compute timer value delta based on arbitary units */
+/** Compute timer value delta based on arbitrary units */
 u64 sbi_timer_compute_delta(ulong units, u64 unit_freq);
 
 /** Compute timer value delta from milliseconds */

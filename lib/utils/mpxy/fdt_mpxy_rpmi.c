@@ -189,7 +189,7 @@ static int __mpxy_send_message(struct sbi_mpxy_channel *channel,
 		return SBI_EFAIL;
 
 	if (ack_len) {
-		/** MPXY buffer cannnot hold service min response data */
+		/** MPXY buffer cannot hold service min response data */
 		if (rx_max_len < srv->min_rx_len)
 			return SBI_EFAIL;
 
