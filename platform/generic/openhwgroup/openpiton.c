@@ -99,22 +99,6 @@ static int openpiton_early_init(bool cold_boot)
 }
 
 /*
- * OpenPiton platform final initialization.
- */
-static int openpiton_final_init(bool cold_boot)
-{
-	void *fdt;
-
-	if (!cold_boot)
-		return 0;
-
-	fdt = fdt_get_address_rw();
-	fdt_fixups(fdt);
-
-	return 0;
-}
-
-/*
  * Initialize the openpiton interrupt controller during cold boot.
  */
 static int openpiton_irqchip_init(void)
@@ -135,7 +119,6 @@ static int openhwgroup_openpiton_platform_init(const void *fdt, int nodeoff, con
 	generic_platform_ops.early_init = openpiton_early_init;
 	generic_platform_ops.timer_init = openpiton_timer_init;
 	generic_platform_ops.irqchip_init = openpiton_irqchip_init;
-	generic_platform_ops.final_init = openpiton_final_init;
 
 	return 0;
 }

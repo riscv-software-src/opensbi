@@ -98,22 +98,6 @@ static int ariane_early_init(bool cold_boot)
 }
 
 /*
- * Ariane platform final initialization.
- */
-static int ariane_final_init(bool cold_boot)
-{
-	void *fdt;
-
-	if (!cold_boot)
-		return 0;
-
-	fdt = fdt_get_address_rw();
-	fdt_fixups(fdt);
-
-	return 0;
-}
-
-/*
  * Initialize the ariane interrupt controller during cold boot.
  */
 static int ariane_irqchip_init(void)
@@ -134,7 +118,6 @@ static int openhwgroup_ariane_platform_init(const void *fdt, int nodeoff, const 
 	generic_platform_ops.early_init = ariane_early_init;
 	generic_platform_ops.timer_init = ariane_timer_init;
 	generic_platform_ops.irqchip_init = ariane_irqchip_init;
-	generic_platform_ops.final_init = ariane_final_init;
 
 	return 0;
 }
