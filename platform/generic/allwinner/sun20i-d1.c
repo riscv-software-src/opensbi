@@ -207,8 +207,6 @@ static int sun20i_d1_extensions_init(bool cold_boot)
 	if (rc)
 		return rc;
 
-	thead_c9xx_register_pmu_device();
-
 	/* auto-detection doesn't work on t-head c9xx cores */
 	/* D1 has 29 mhpmevent csrs, but only 3-9,13-17 have valid value */
 	hfeatures = sbi_hart_features_ptr(sbi_scratch_thishart_ptr());
@@ -223,6 +221,7 @@ static int sun20i_d1_platform_init(const void *fdt, int nodeoff,
 {
 	generic_platform_ops.final_init = sun20i_d1_final_init;
 	generic_platform_ops.extensions_init = sun20i_d1_extensions_init;
+	generic_platform_ops.pmu_init = thead_c9xx_pmu_init;
 
 	return 0;
 }

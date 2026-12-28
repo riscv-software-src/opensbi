@@ -59,7 +59,6 @@ static int sophgo_sg2042_extensions_init(bool cold_boot)
 			return rc;
 	}
 
-	thead_c9xx_register_pmu_device();
 	return 0;
 }
 
@@ -67,6 +66,7 @@ static int sophgo_sg2042_platform_init(const void *fdt, int nodeoff, const struc
 {
 	generic_platform_ops.early_init = sophgo_sg2042_early_init;
 	generic_platform_ops.extensions_init = sophgo_sg2042_extensions_init;
+	generic_platform_ops.pmu_init = thead_c9xx_pmu_init;
 
 	return 0;
 }

@@ -13,6 +13,7 @@
 #include <sbi/sbi_bitops.h>
 #include <sbi/sbi_ecall_interface.h>
 #include <sbi/sbi_pmu.h>
+#include <platform_override.h>
 
 static void thead_c9xx_pmu_ctr_enable_irq(uint32_t ctr_idx)
 {
@@ -63,7 +64,9 @@ static const struct sbi_pmu_device thead_c9xx_pmu_device = {
 	.hw_counter_irq_bit = thead_c9xx_pmu_irq_bit,
 };
 
-void thead_c9xx_register_pmu_device(void)
+int thead_c9xx_pmu_init(void)
 {
 	sbi_pmu_set_device(&thead_c9xx_pmu_device);
+
+	return generic_pmu_init();
 }
