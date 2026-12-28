@@ -34,7 +34,7 @@ static int serial_bl808_init(const void *fdt, int nodeoff,
 }
 
 static const struct fdt_match serial_bl808_match[] = {
-	{ .compatible = "bflb,bl808-uart" },
+	{ .compatible = "bouffalolab,bl808-uart" },
 	{ },
 };
 
