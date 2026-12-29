@@ -16,7 +16,14 @@
 
 size_t sbi_vector_context_size(void)
 {
-	return sizeof(struct sbi_vector_context) + (32 * csr_read(CSR_VLENB));
+	unsigned long vlenb, mstatus_orig;
+
+	/* vlenb is only accessible with VS enabled */
+	mstatus_orig = csr_read_set(CSR_MSTATUS, MSTATUS_VS);
+	vlenb = csr_read(CSR_VLENB);
+	csr_write(CSR_MSTATUS, mstatus_orig);
+
+	return sizeof(struct sbi_vector_context) + (32 * vlenb);
 }
 
 void sbi_vector_save(struct sbi_vector_context *dst)
